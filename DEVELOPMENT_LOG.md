@@ -2,6 +2,7 @@
 
 ## Milestone 1: Project Architecture & Database Layer
 - **Status:** Completed
+- **Commit:** `85b6788` (`chore: initialize project architecture`)
 - **Scope:**
   - Initialized Git repository on `main` with `origin` pointing to `https://github.com/ishwaritidke24-bit/voice-ai-agent.git`.
   - Added `.gitignore`, `.env.example`, `requirements.txt`, `src/config.py`, and `src/schemas.py`.
