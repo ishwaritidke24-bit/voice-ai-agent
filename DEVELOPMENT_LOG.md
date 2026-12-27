@@ -32,3 +32,12 @@
   - Added `docs/calling_agent.md` and `tests/test_calling_agent.py` (10 deterministic tests).
 - **Tests:**
   - `tests/test_milestone1_setup.py` + `tests/test_rag.py` + `tests/test_calling_agent.py`: **28 passed in 7.73s** (using controlled in-memory persistence mocks for Calling Agent tests; live DB services not running in current environment).
+
+## Milestone 4: Bilingual Detail Agent & 10 JSONL Examples
+- **Status:** Completed
+- **Scope:**
+  - Implemented `DetailAgent`, `DetailAgentResult`, `DetailExtractionError`, and `detail_agent_node` in `src/agents/detail_agent.py` supporting English, Hindi, and Hinglish extraction, strict no-invention rules, ambiguous time slot protection, urgent safety escalation, unsupported appliance detection, RAG cost checking, and strict Gemini/Pydantic error handling.
+  - Created `data/extraction_examples.jsonl` with 10 valid JSONL extraction examples.
+  - Added `docs/detail_agent.md` and `tests/test_detail_agent.py` (11 tests).
+- **Tests:**
+  - `tests/test_milestone1_setup.py` + `tests/test_rag.py` + `tests/test_calling_agent.py` + `tests/test_detail_agent.py`: **39 passed in 7.90s** in deterministic mock mode (`FAISS_NO_AVX2=1` on Windows; live Gemini API extraction not executed in automated tests).
