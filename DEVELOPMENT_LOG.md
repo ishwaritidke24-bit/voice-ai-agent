@@ -23,3 +23,12 @@
   - `tests/test_milestone1_setup.py` + `tests/test_rag.py`: **18 passed in 7.13s** (5 Milestone 1 + 13 Milestone 2 tests, including paraphrased retrieval-quality tests and case-insensitive safety variations, all deterministic without live API calls).
   - RAG Quality Audit: Added domain synonym canonicalization & stopword filtering in `DeterministicMockEmbeddings` (`src/rag/embeddings.py`) and calibrated `max_l2_distance=1.85` (`src/rag/knowledge_base.py`) so paraphrased queries (e.g., `fridge`/`cold` -> `refrigerator`/`cooling`, `washer`/`drain` -> `washing machine`/`drainage`) retrieve accurately offline.
   - Live Gemini embedding calls: not executed in automated tests (kept strictly configurable for final demo).
+
+## Milestone 3: Calling Agent
+- **Status:** Completed
+- **Scope:**
+  - Added `update_visit_status` to `src/db/postgres.py` (transactional visit status updates).
+  - Implemented `CallingAgent`, `CallingAgentResult` (Pydantic), and `calling_agent_node` in `src/agents/calling_agent.py` supporting DTMF options `1`/`2`/`3`, invalid key retries (e.g. `7`), unanswered calls, contradictory confirmation invalidation, persistent DNC opt-out/blocking, and strict PostgreSQL/MongoDB error propagation.
+  - Added `docs/calling_agent.md` and `tests/test_calling_agent.py` (10 deterministic tests).
+- **Tests:**
+  - `tests/test_milestone1_setup.py` + `tests/test_rag.py` + `tests/test_calling_agent.py`: **28 passed in 7.73s** (using controlled in-memory persistence mocks for Calling Agent tests; live DB services not running in current environment).

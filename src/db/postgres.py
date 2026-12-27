@@ -191,6 +191,17 @@ def record_call_response(
         return int(row["response_id"])
 
 
+def update_visit_status(
+    visit_id: int, new_status: str, postgres_uri: Optional[str] = None
+) -> None:
+    """Update a visit's status inside a SERIALIZABLE PostgreSQL transaction."""
+    with postgres_transaction(postgres_uri) as conn:
+        conn.execute(
+            "UPDATE visits SET status = %s, updated_at = NOW() WHERE visit_id = %s",
+            (new_status, visit_id),
+        )
+
+
 def release_visit_assignment(
     visit_id: int, new_status: str, postgres_uri: Optional[str] = None
 ) -> Optional[dict]:
