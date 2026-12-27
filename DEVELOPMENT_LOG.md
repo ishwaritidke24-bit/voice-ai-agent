@@ -59,3 +59,15 @@
   - Added `docs/workflow.md` and `tests/test_workflow.py` (13 deterministic end-to-end workflow tests).
 - **Tests:**
   - Full suite (`tests/`): **64 passed in 13.26s** (`FAISS_NO_AVX2=1` on Windows; deterministic mocks for DBs and LLM; live LangSmith trace capture not executed in automated tests).
+
+## Milestone 7: Assignment Scenarios, Runnable Demo & Submission Readiness
+- **Status:** Completed
+- **Scope:**
+  - Created `scripts/demo.py` (offline CLI demo supporting `--list`, `--scenario all`, `--scenario confirm|backfill|1..8`).
+  - Added `tests/test_assignment_scenarios.py` (all 8 mandatory assignment scenarios + cancellation backfill through the compiled LangGraph workflow) and `tests/conftest.py` (FAISS preload on Windows).
+  - Updated `CallingAgent`, `DecisionAgent`, and `src/workflow/graph.py` to propagate `freed_assignment` on cancellation so `CallingAgent` standalone release and `DecisionAgent` waitlist backfill both work seamlessly.
+  - Created `README.md`, `docs/assignment_test_results.md`, `docs/demo_guide.md`, and `docs/integration_design.md`.
+- **Tests:**
+  - Full suite (`pytest -v tests/`): **73 passed in 9.24s** (all 8 assignment scenarios + 10 JSONL extraction examples + all unit/workflow tests).
+  - Demo CLI (`scripts/demo.py --scenario all` and `--scenario backfill`): executed cleanly with deterministic mocks.
+  - Live PostgreSQL, MongoDB, Gemini, and LangSmith trace verification remain pending (no `.env` / API keys / local DB services running in current environment).

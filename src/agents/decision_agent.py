@@ -134,6 +134,7 @@ class DecisionAgent:
         rag_cost_found: Optional[bool] = None,
         escalation_required: bool = False,
         escalation_reason: Optional[str] = None,
+        freed_assignment: Optional[dict[str, Any]] = None,
     ) -> DecisionAgentResult:
         """Evaluate state and execute transactional scheduling or escalation."""
         details = extracted_details or {}
@@ -216,7 +217,7 @@ class DecisionAgent:
         # 4. Cancelled visit -> release slot and backfill from waiting list if eligible
         if call_outcome == "CANCELLED":
             try:
-                freed = self.release_assignment_fn(visit_id, "CANCELLED")
+                freed = self.release_assignment_fn(visit_id, "CANCELLED") or freed_assignment
                 promoted_id: Optional[int] = None
                 if freed and freed.get("technician_id") is not None:
                     promoted_id = self.promote_waitlist_fn(

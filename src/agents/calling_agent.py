@@ -54,6 +54,7 @@ class CallingAgentResult(BaseModel):
     requires_follow_up: bool
     do_not_call: bool = False
     contradiction_detected: bool = False
+    freed_assignment: Optional[dict[str, Any]] = None
     transcript: list[TranscriptTurnModel] = Field(default_factory=list)
     reason: str
 
@@ -361,7 +362,7 @@ class CallingAgent:
                 is_valid_key=True,
                 outcome="CANCELLED",
             )
-            self.release_assignment_fn(visit_id, "CANCELLED")
+            freed = self.release_assignment_fn(visit_id, "CANCELLED")
             self.save_transcript_fn(
                 visit_id=visit_id,
                 customer_id=customer_id,
@@ -377,6 +378,7 @@ class CallingAgent:
                 appointment_status="CANCELLED",
                 requires_follow_up=False,
                 do_not_call=False,
+                freed_assignment=freed,
                 transcript=transcript,
                 reason="Customer cancelled appointment via keypad option 2; slot released.",
             )

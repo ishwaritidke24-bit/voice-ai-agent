@@ -138,6 +138,7 @@ def build_workflow(
                 rag_cost_found=state.get("rag_cost_found"),
                 escalation_required=state.get("escalation_required", False),
                 escalation_reason=state.get("escalation_reason"),
+                freed_assignment=(state.get("calling_result") or {}).get("freed_assignment"),
             )
             update = res.to_state_update()
             update["decision_result"] = res.model_dump()
