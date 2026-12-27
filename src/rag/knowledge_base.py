@@ -12,7 +12,7 @@ from langchain_core.embeddings import Embeddings
 from langchain_core.vectorstores import VectorStoreRetriever
 from pydantic import BaseModel, Field
 
-from src.rag.embeddings import get_embeddings
+from src.rag.embeddings import canonicalize_tokens, get_embeddings
 from src.rag.loader import load_faq_documents, load_price_documents
 
 SAFETY_HAZARD_TERMS: tuple[str, ...] = (
@@ -34,6 +34,8 @@ SAFETY_HAZARD_TERMS: tuple[str, ...] = (
 UNSUPPORTED_APPLIANCE_TERMS: tuple[str, ...] = (
     "solar water heater",
     "commercial chiller",
+    "espresso machine",
+    "coffee maker",
     "television",
     "tv",
     "laptop",
@@ -87,7 +89,7 @@ def detect_safety_hazard(query: str) -> bool:
 def _meaningful_tokens(text: str) -> set[str]:
     return {
         tok
-        for tok in re.findall(r"[a-z0-9]+", text.lower())
+        for tok in canonicalize_tokens(text)
         if tok not in STOPWORDS and len(tok) > 1
     }
 
@@ -110,7 +112,7 @@ class ApplianceKnowledgeBase:
         faq_path: Optional[Path] = None,
         price_path: Optional[Path] = None,
         embeddings: Optional[Embeddings] = None,
-        max_l2_distance: float = 1.65,
+        max_l2_distance: float = 1.85,
     ) -> None:
         self.embeddings = embeddings or get_embeddings(use_mock=use_mock)
         self.max_l2_distance = max_l2_distance

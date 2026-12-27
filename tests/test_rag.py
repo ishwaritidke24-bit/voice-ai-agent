@@ -110,3 +110,51 @@ def test_mock_mode_without_credentials_and_live_mode_strict(
     monkeypatch.setenv("GEMINI_API_KEY", "")
     with pytest.raises(ValueError, match="GEMINI_API_KEY is required"):
         get_embeddings()
+
+
+def test_paraphrased_faq_and_price_queries(kb: ApplianceKnowledgeBase) -> None:
+    """Paraphrased queries retrieve the same relevant FAQ and price documents."""
+    faq_1 = kb.query_faq("My refrigerator isn't cooling")
+    faq_2 = kb.query_faq("The fridge is not getting cold.")
+    assert faq_1.found is True and faq_2.found is True
+    assert faq_1.sources[0].doc_id == "faq-005"
+    assert faq_2.sources[0].doc_id == "faq-005"
+
+    price_1 = kb.query_price("How much to fix a washing machine that won't drain?")
+    price_2 = kb.query_price("What is the estimated price for a washer drainage repair?")
+    assert price_1.found is True and price_2.found is True
+    assert price_1.sources[0].doc_id == "price-004"
+    assert price_2.sources[0].doc_id == "price-004"
+    assert price_1.price_min == 400 and price_1.price_max == 700
+    assert price_2.is_estimate is True
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "There is a BURNING SMELL coming from the AC",
+        "I noticed dark smoke from the back of the fridge",
+        "Sparks flew out of the microwave plug",
+        "I felt an electric shock when touching the washing machine",
+    ],
+)
+def test_safety_escalation_case_insensitive_variations(
+    kb: ApplianceKnowledgeBase, phrase: str
+) -> None:
+    """Safety hazards trigger urgent escalation before ordinary retrieval."""
+    res = kb.query_faq(phrase)
+    assert res.query_type == "safety_escalated"
+    assert res.is_urgent_safety_issue is True
+    assert res.requires_escalation is True
+    assert res.escalation_reason is not None
+    assert res.sources[0].doc_id == "faq-010"
+
+
+def test_unrelated_unsupported_appliance_not_grounded(kb: ApplianceKnowledgeBase) -> None:
+    """Unsupported appliance does not return unrelated repair advice or prices."""
+    res = kb.query_faq("My espresso machine is leaking water")
+    assert res.found is False
+    assert res.requires_escalation is True
+    assert res.sources == []
+    assert res.escalation_reason is not None
+

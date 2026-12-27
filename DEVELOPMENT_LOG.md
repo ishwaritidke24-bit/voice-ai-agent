@@ -20,5 +20,6 @@
   - Implemented modular FAISS-backed RAG in `src/rag/embeddings.py`, `src/rag/loader.py`, and `src/rag/knowledge_base.py` with separate `faq_store`/`faq_retriever` and `price_store`/`price_retriever`, deterministic mock embeddings (`USE_MOCK_LLM=true`), strict live Gemini embeddings (`USE_MOCK_LLM=false`), safety hazard escalation, and Pydantic response models (`RAGQueryResult`, `RetrievedSource`).
   - Documented the RAG system in `docs/rag_knowledge_base.md`.
 - **Tests:**
-  - `tests/test_milestone1_setup.py` + `tests/test_rag.py`: **12 passed in 7.18s** (5 Milestone 1 + 7 Milestone 2 tests, all deterministic without live API calls).
+  - `tests/test_milestone1_setup.py` + `tests/test_rag.py`: **18 passed in 7.13s** (5 Milestone 1 + 13 Milestone 2 tests, including paraphrased retrieval-quality tests and case-insensitive safety variations, all deterministic without live API calls).
+  - RAG Quality Audit: Added domain synonym canonicalization & stopword filtering in `DeterministicMockEmbeddings` (`src/rag/embeddings.py`) and calibrated `max_l2_distance=1.85` (`src/rag/knowledge_base.py`) so paraphrased queries (e.g., `fridge`/`cold` -> `refrigerator`/`cooling`, `washer`/`drain` -> `washing machine`/`drainage`) retrieve accurately offline.
   - Live Gemini embedding calls: not executed in automated tests (kept strictly configurable for final demo).

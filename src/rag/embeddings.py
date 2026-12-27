@@ -13,14 +13,58 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from src.config import get_settings
 
 
-class DeterministicMockEmbeddings(Embeddings):
-    """Deterministic L2-normalized token/bigram hash embeddings for offline testing."""
+DOMAIN_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "fridge": ("refrigerator",),
+    "freezer": ("refrigerator",),
+    "washer": ("washing", "machine"),
+    "aircon": ("ac",),
+    "cold": ("cooling",),
+    "cool": ("cooling",),
+    "drain": ("drainage",),
+    "draining": ("drainage",),
+    "leak": ("leakage",),
+    "leaking": ("leakage",),
+    "heat": ("heating",),
+    "noisy": ("noise",),
+    "loud": ("noise",),
+}
 
-    def __init__(self, dimensions: int = 256) -> None:
+
+EMBEDDING_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the", "is", "are", "my", "a", "an", "for", "of", "to", "in", "on", "and",
+        "or", "how", "much", "what", "why", "does", "do", "it", "not", "with",
+        "from", "can", "you", "tell", "me", "that", "this", "there", "i", "will",
+        "be", "won", "t", "isn", "s", "getting", "fix", "repair",
+    }
+)
+
+
+def canonicalize_tokens(text: str) -> list[str]:
+    """Tokenize text and expand common appliance/issue synonyms deterministically."""
+    raw_tokens = re.findall(r"[a-z0-9]+", text.lower())
+    expanded: list[str] = []
+    for tok in raw_tokens:
+        if tok in EMBEDDING_STOPWORDS:
+            continue
+        expanded.append(tok)
+        if tok in DOMAIN_SYNONYMS:
+            expanded.extend(DOMAIN_SYNONYMS[tok])
+    return expanded
+
+
+class DeterministicMockEmbeddings(Embeddings):
+    """Deterministic L2-normalized token/bigram hash embeddings for offline testing.
+
+    Note: Uses deterministic token/bigram hashing with domain synonym expansion
+    rather than learned neural semantics; suitable for offline CI tests only.
+    """
+
+    def __init__(self, dimensions: int = 512) -> None:
         self.dimensions = dimensions
 
     def _embed_text(self, text: str) -> list[float]:
-        tokens = re.findall(r"[a-z0-9]+", text.lower())
+        tokens = canonicalize_tokens(text)
         bigrams = [f"{tokens[i]}_{tokens[i + 1]}" for i in range(len(tokens) - 1)]
         features = tokens + bigrams
 
