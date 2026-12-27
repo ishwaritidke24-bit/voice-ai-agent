@@ -1,0 +1,122 @@
+"""MongoDB connection and persistence utilities for transcripts, JSON, and decision logs."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Optional
+from pymongo import MongoClient
+from pymongo.database import Database
+from pymongo.errors import PyMongoError
+
+from src.config import get_settings
+from src.db.postgres import DatabaseConnectionError
+
+
+def get_mongo_client(mongodb_uri: Optional[str] = None) -> MongoClient:
+    """Create a MongoClient with a short selection timeout for fast diagnostics."""
+    uri = mongodb_uri or get_settings().mongodb_uri
+    if not uri:
+        raise DatabaseConnectionError("MONGODB_URI is empty. Configure it in .env.")
+    return MongoClient(uri, serverSelectionTimeoutMS=3000)
+
+
+def get_mongo_db(
+    mongodb_uri: Optional[str] = None, db_name: Optional[str] = None
+) -> Database:
+    """Return the configured MongoDB database after verifying connectivity."""
+    settings = get_settings()
+    client = get_mongo_client(mongodb_uri or settings.mongodb_uri)
+    try:
+        client.admin.command("ping")
+    except PyMongoError as exc:
+        client.close()
+        raise DatabaseConnectionError(
+            "Cannot connect to MongoDB. Ensure mongod is running (local service "
+            "or MongoDB Atlas) and MONGODB_URI in .env is valid. "
+            f"Underlying error: {exc}"
+        ) from exc
+    return client[db_name or settings.mongodb_db_name]
+
+
+def check_mongo_connection(
+    mongodb_uri: Optional[str] = None, db_name: Optional[str] = None
+) -> dict:
+    """Verify MongoDB connectivity and return server diagnostics."""
+    db = get_mongo_db(mongodb_uri, db_name)
+    info = db.client.server_info()
+    return {"status": "ok", "version": info.get("version", "unknown"), "db": db.name}
+
+
+def save_call_transcript(
+    visit_id: int,
+    customer_id: int,
+    scheduled_date: str,
+    turns: list[dict[str, Any]],
+    has_contradiction: bool = False,
+    mongodb_uri: Optional[str] = None,
+    db_name: Optional[str] = None,
+) -> str:
+    """Persist append-only call transcript to MongoDB call_transcripts collection."""
+    db = get_mongo_db(mongodb_uri, db_name)
+    doc = {
+        "visit_id": visit_id,
+        "customer_id": customer_id,
+        "scheduled_date": scheduled_date,
+        "turns": turns,
+        "has_contradiction": has_contradiction,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    result = db["call_transcripts"].insert_one(doc)
+    return str(result.inserted_id)
+
+
+def save_extracted_details(
+    visit_id: int,
+    customer_id: int,
+    raw_utterances: list[str],
+    extracted_json: dict[str, Any],
+    model_used: str,
+    mongodb_uri: Optional[str] = None,
+    db_name: Optional[str] = None,
+) -> str:
+    """Persist Pydantic-validated extracted JSON to MongoDB extracted_details collection."""
+    db = get_mongo_db(mongodb_uri, db_name)
+    doc = {
+        "visit_id": visit_id,
+        "customer_id": customer_id,
+        "raw_utterances": raw_utterances,
+        "extracted_json": extracted_json,
+        "model_used": model_used,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    result = db["extracted_details"].insert_one(doc)
+    return str(result.inserted_id)
+
+
+def save_decision_log(
+    visit_id: int,
+    agent_name: str,
+    action: str,
+    reason: str,
+    booking_status: str,
+    technician_id: Optional[int] = None,
+    time_slot: Optional[str] = None,
+    waitlist_promoted_visit_id: Optional[int] = None,
+    mongodb_uri: Optional[str] = None,
+    db_name: Optional[str] = None,
+) -> str:
+    """Persist agent decision and mandatory one-line reason to agent_decision_logs."""
+    db = get_mongo_db(mongodb_uri, db_name)
+    doc = {
+        "visit_id": visit_id,
+        "agent_name": agent_name,
+        "action": action,
+        "reason": reason,
+        "booking_status": booking_status,
+        "technician_id": technician_id,
+        "time_slot": time_slot,
+        "waitlist_promoted_visit_id": waitlist_promoted_visit_id,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+    result = db["agent_decision_logs"].insert_one(doc)
+    return str(result.inserted_id)

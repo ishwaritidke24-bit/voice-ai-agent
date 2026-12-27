@@ -1,0 +1,30 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Database dumps & local data artifacts
+*.sql.gz
+*.dump
+*.bak
+dump/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
