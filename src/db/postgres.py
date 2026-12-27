@@ -295,12 +295,21 @@ def promote_from_waitlist(
             JOIN customers c ON c.customer_id = w.customer_id
             WHERE w.status = 'WAITING'
               AND c.do_not_call = FALSE
+              AND w.issue_description IS NOT NULL
+              AND w.issue_description <> ''
               AND (w.preferred_slot = %s OR w.preferred_slot = 'ANY')
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM final_schedule fs
+                  JOIN visits v ON fs.visit_id = v.visit_id
+                  WHERE v.customer_id = w.customer_id
+                    AND v.scheduled_date = %s
+              )
             ORDER BY w.priority ASC, w.created_at ASC
             LIMIT 1
             FOR UPDATE OF w
             """,
-            (freed_slot,),
+            (freed_slot, scheduled_date),
         ).fetchone()
 
         if candidate is None:
@@ -337,3 +346,31 @@ def promote_from_waitlist(
             (candidate["waitlist_id"],),
         )
         return new_visit_id
+
+
+def get_available_slots(
+    scheduled_date: date | str, postgres_uri: Optional[str] = None
+) -> list[str]:
+    """Return time slots on scheduled_date that have at least one active technician free."""
+    standard_slots = ("09:00-11:00", "11:00-13:00", "14:00-16:00", "16:00-18:00")
+    with get_postgres_connection(postgres_uri) as conn:
+        active_row = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM technicians WHERE is_active = TRUE"
+        ).fetchone()
+        active_techs = int(active_row["cnt"]) if active_row else 0
+        if active_techs == 0:
+            return []
+
+        rows = conn.execute(
+            """
+            SELECT time_slot, COUNT(*) AS booked
+            FROM final_schedule
+            WHERE scheduled_date = %s
+            GROUP BY time_slot
+            """,
+            (scheduled_date,),
+        ).fetchall()
+        booked_by_slot = {row["time_slot"]: int(row["booked"]) for row in rows}
+        return [
+            slot for slot in standard_slots if booked_by_slot.get(slot, 0) < active_techs
+        ]

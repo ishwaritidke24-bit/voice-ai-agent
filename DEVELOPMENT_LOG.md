@@ -41,3 +41,12 @@
   - Added `docs/detail_agent.md` and `tests/test_detail_agent.py` (11 tests).
 - **Tests:**
   - `tests/test_milestone1_setup.py` + `tests/test_rag.py` + `tests/test_calling_agent.py` + `tests/test_detail_agent.py`: **39 passed in 7.90s** in deterministic mock mode (`FAISS_NO_AVX2=1` on Windows; live Gemini API extraction not executed in automated tests).
+
+## Milestone 5: Decision Agent & Transactional Scheduling
+- **Status:** Completed
+- **Scope:**
+  - Enhanced `src/db/postgres.py` (`promote_from_waitlist` duplicate-customer & detail checks, `get_available_slots`).
+  - Implemented `DecisionAgent`, `DecisionAgentResult`, and `decision_agent_node` in `src/agents/decision_agent.py` enforcing all 10 scheduling, waitlist backfill, full-slot alternative suggestion, safety/ambiguity escalation, and transactional rollback rules.
+  - Added `docs/decision_agent.md` and `tests/test_decision_agent.py` (12 test functions covering all 13 required scenarios).
+- **Tests:**
+  - `tests/test_decision_agent.py` + full suite (`tests/`): **51 passed in 7.75s** using controlled `InMemoryScheduleDB` fakes (`FAISS_NO_AVX2=1` on Windows; live PostgreSQL/MongoDB services not running in current environment).
