@@ -1,0 +1,82 @@
+[
+  {
+    "id": "price-001",
+    "appliance": "Split AC",
+    "issue": "Gas refill and leak check",
+    "estimated_price_min": 2200,
+    "estimated_price_max": 3000,
+    "currency": "INR",
+    "price_type": "estimate",
+    "notes": "Estimate only; final quotation is confirmed after on-site technician inspection."
+  },
+  {
+    "id": "price-002",
+    "appliance": "Split AC",
+    "issue": "General servicing and filter cleaning",
+    "estimated_price_min": 500,
+    "estimated_price_max": 800,
+    "currency": "INR",
+    "price_type": "estimate",
+    "notes": "Estimate only; final quotation is confirmed after on-site technician inspection."
+  },
+  {
+    "id": "price-003",
+    "appliance": "Window AC",
+    "issue": "Water leakage and drain line cleaning",
+    "estimated_price_min": 450,
+    "estimated_price_max": 750,
+    "currency": "INR",
+    "price_type": "estimate",
+    "notes": "Estimate only; final quotation is confirmed after on-site technician inspection."
+  },
+  {
+    "id": "price-004",
+    "appliance": "Washing Machine",
+    "issue": "Drainage blockage cleaning",
+    "estimated_price_min": 400,
+    "estimated_price_max": 700,
+    "currency": "INR",
+    "price_type": "estimate",
+    "notes": "Estimate only; final quotation is confirmed after on-site technician inspection."
+  },
+  {
+    "id": "price-005",
+    "appliance": "Washing Machine",
+    "issue": "Spin cycle noise or drum bearing service",
+    "estimated_price_min": 1200,
+    "estimated_price_max": 2200,
+    "currency": "INR",
+    "price_type": "estimate",
+    "notes": "Estimate only; final quotation is confirmed after on-site technician inspection."
+  },
+  {
+    "id": "price-006",
+    "appliance": "Refrigerator",
+    "issue": "Thermostat or cooling relay replacement",
+    "estimated_price_min": 900,
+    "estimated_price_max": 1600,
+    "currency": "INR",
+    "price_type": "estimate",
+    "notes": "Estimate only; final quotation is confirmed after on-site technician inspection."
+  },
+  {
+    "id": "price-007",
+    "appliance": "Microwave",
+    "issue": "Not heating or magnetron inspection",
+    "estimated_price_min": 800,
+    "estimated_price_max": 1800,
+    "currency": "INR",
+    "price_type": "estimate",
+    "notes": "Estimate only; final quotation is confirmed after on-site technician inspection."
+  },
+  {
+    "id": "price-008",
+    "appliance": "Dishwasher",
+    "issue": "Error code E4 or drain pump cleaning",
+    "estimated_price_min": 700,
+    "estimated_price_max": 1300,
+    "currency": "INR",
+    "price_type": "estimate",
+    "notes": "Estimate only; final quotation is confirmed after on-site technician inspection."
+  }
+]

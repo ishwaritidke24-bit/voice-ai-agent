@@ -12,3 +12,13 @@
 - **Tests:**
   - `tests/test_milestone1_setup.py`: 5 passed in 5.34s (config validation, Pydantic models, deterministic mock seed counts/constraints, explicit DB connection failure diagnostics).
   - Live DB seeding (`scripts/init_db.py`) and live MongoDB check: could not run against live services because PostgreSQL (`localhost:5432`) and MongoDB (`localhost:27017`) are not running in the current environment; both raised `DatabaseConnectionError` with clear diagnostics as designed.
+
+## Milestone 2: RAG FAQ and Repair Price List
+- **Status:** Completed
+- **Scope:**
+  - Created `data/faq_kb.json` (10 entries covering supported appliances, common issues, safe checks, service policies, and urgent safety escalation) and `data/repair_price_list.json` (8 repair price estimates in INR, clearly labeled as estimates only).
+  - Implemented modular FAISS-backed RAG in `src/rag/embeddings.py`, `src/rag/loader.py`, and `src/rag/knowledge_base.py` with separate `faq_store`/`faq_retriever` and `price_store`/`price_retriever`, deterministic mock embeddings (`USE_MOCK_LLM=true`), strict live Gemini embeddings (`USE_MOCK_LLM=false`), safety hazard escalation, and Pydantic response models (`RAGQueryResult`, `RetrievedSource`).
+  - Documented the RAG system in `docs/rag_knowledge_base.md`.
+- **Tests:**
+  - `tests/test_milestone1_setup.py` + `tests/test_rag.py`: **12 passed in 7.18s** (5 Milestone 1 + 7 Milestone 2 tests, all deterministic without live API calls).
+  - Live Gemini embedding calls: not executed in automated tests (kept strictly configurable for final demo).

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "faq-001",
+    "category": "supported_appliances",
+    "appliance": "General",
+    "question": "Which home appliances does Shramii Home Appliance Repair service?",
+    "answer": "We service Split AC, Window AC, Washing Machine, Refrigerator, Microwave, and Dishwasher units for residential customers. Commercial appliances and solar water heaters are not supported."
+  },
+  {
+    "id": "faq-002",
+    "category": "common_problems",
+    "appliance": "Split AC",
+    "question": "Why is my Split AC blowing warm air or giving low cooling?",
+    "answer": "Common causes include clogged air filters, low refrigerant gas, or a blocked outdoor condenser coil. Safe check: turn off the AC, clean the removable indoor dust filter, and ensure the thermostat is set to Cool mode below 24C. Do not open electrical panels."
+  },
+  {
+    "id": "faq-003",
+    "category": "common_problems",
+    "appliance": "Window AC",
+    "question": "Why is water leaking indoors from my Window AC?",
+    "answer": "Indoor water leakage is usually caused by a blocked drain pipe, dirty evaporator coil, or improper unit tilt. Safe check: turn off the unit and clear visible dust from the front grille. A technician will inspect the drain line."
+  },
+  {
+    "id": "faq-004",
+    "category": "common_problems",
+    "appliance": "Washing Machine",
+    "question": "Why is my Washing Machine making loud noise or not draining?",
+    "answer": "Loud spin noise often points to an unbalanced drum load or worn drum bearings. Drainage issues are commonly caused by a clogged coin trap or kinked drain hose. Safe check: pause the cycle, redistribute clothes, and inspect the external drain hose for kinks."
+  },
+  {
+    "id": "faq-005",
+    "category": "common_problems",
+    "appliance": "Refrigerator",
+    "question": "Why is my Refrigerator freezer not cooling properly?",
+    "answer": "Poor cooling can result from a faulty thermostat, worn door gasket, or compressor relay issue. Safe check: verify the temperature dial is not set to minimum and ensure the door closes completely without obstruction."
+  },
+  {
+    "id": "faq-006",
+    "category": "common_problems",
+    "appliance": "Microwave",
+    "question": "Why is my Microwave running but not heating food?",
+    "answer": "If the turntable spins and light turns on without heating, the magnetron, high-voltage diode, or door switch may be faulty. Do not open the microwave casing due to high-voltage capacitor risk; book a technician inspection."
+  },
+  {
+    "id": "faq-007",
+    "category": "common_problems",
+    "appliance": "Dishwasher",
+    "question": "What does error code E4 or drainage failure mean on a Dishwasher?",
+    "answer": "Error E4 typically indicates water overflow or a blocked drain filter. Safe check: turn off the dishwasher at the wall switch and check the bottom mesh filter for food debris."
+  },
+  {
+    "id": "faq-008",
+    "category": "service_policy",
+    "appliance": "General",
+    "question": "What are your service time slots and scheduling policies?",
+    "answer": "Technicians operate in four 2-hour windows: 09:00-11:00, 11:00-13:00, 14:00-16:00, and 16:00-18:00. Appointments can be confirmed, cancelled, or rescheduled during our confirmation call."
+  },
+  {
+    "id": "faq-009",
+    "category": "service_policy",
+    "appliance": "General",
+    "question": "Is there an inspection fee and warranty on repairs?",
+    "answer": "Yes, a standard inspection visit fee applies if no repair is performed, and replaced spare parts carry a 30-day service warranty. All prices shared before technician inspection are estimates only, not confirmed quotations."
+  },
+  {
+    "id": "faq-010",
+    "category": "safety_policy",
+    "appliance": "General",
+    "question": "What should I do if I notice a burning smell, smoke, or sparks from an appliance?",
+    "answer": "URGENT SAFETY POLICY: Immediately switch off the appliance at the main wall socket or MCB breaker if safe to do so, keep away from the unit, and do not attempt any DIY troubleshooting. This case requires urgent human escalation."
+  }
+]
