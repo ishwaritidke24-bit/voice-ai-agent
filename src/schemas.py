@@ -167,6 +167,10 @@ class AgentState(TypedDict):
     escalation_reason: Optional[str]
     decision_reason: str
 
-    # Execution trace
+    # Execution trace & workflow metadata
+    calling_result: Optional[dict]
+    detail_result: Optional[dict]
+    decision_result: Optional[dict]
+    workflow_status: str
     agent_steps: Annotated[list[str], add]
     error_message: Optional[str]

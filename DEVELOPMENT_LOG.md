@@ -50,3 +50,12 @@
   - Added `docs/decision_agent.md` and `tests/test_decision_agent.py` (12 test functions covering all 13 required scenarios).
 - **Tests:**
   - `tests/test_decision_agent.py` + full suite (`tests/`): **51 passed in 7.75s** using controlled `InMemoryScheduleDB` fakes (`FAISS_NO_AVX2=1` on Windows; live PostgreSQL/MongoDB services not running in current environment).
+
+## Milestone 6: LangGraph Workflow Integration & LangSmith Tracing
+- **Status:** Completed
+- **Scope:**
+  - Extended `AgentState` in `src/schemas.py` with `calling_result`, `detail_result`, `decision_result`, and `workflow_status`.
+  - Implemented deterministic routing (`src/workflow/routing.py`) and compiled `StateGraph` (`src/workflow/graph.py`) with node error boundaries, `human_handoff`, `WorkflowResult`, and configurable LangSmith tracing (`configure_langsmith`).
+  - Added `docs/workflow.md` and `tests/test_workflow.py` (13 deterministic end-to-end workflow tests).
+- **Tests:**
+  - Full suite (`tests/`): **64 passed in 13.26s** (`FAISS_NO_AVX2=1` on Windows; deterministic mocks for DBs and LLM; live LangSmith trace capture not executed in automated tests).
