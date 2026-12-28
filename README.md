@@ -22,6 +22,22 @@ Copy-Item .env.example .env
 $env:FAISS_NO_AVX2="1"; .\.venv\Scripts\python.exe -m pytest -v tests/
 ```
 
+## Operations Dashboard (FastAPI + React/Tailwind)
+The repository includes a B2B field-service dispatch dashboard connected directly to the LangGraph workflow:
+1. **Start the FastAPI backend** (port `8000`):
+   ```powershell
+   .\.venv\Scripts\python.exe -m uvicorn src.api.app:app --reload --port 8000
+   ```
+2. **Start the React frontend** (in a second terminal, port `5173`):
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
+3. Open `http://localhost:5173` in your browser.
+   - **Offline mode:** Works out of the box with no API keys or running databases using `DemoStateStore` and `USE_MOCK_LLM=true` (clearly labeled `Offline Deterministic Simulation` in the UI).
+   - **Live integrations:** Live PostgreSQL (`POSTGRES_URI`), MongoDB (`MONGODB_URI`), Gemini (`GEMINI_API_KEY`, `USE_MOCK_LLM=false`), and LangSmith (`LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`) require configuring `.env` and running `scripts/init_db.py`.
+
 ## Database Design & Live Setup
 - **PostgreSQL ([src/db/postgres.py](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/src/db/postgres.py)):** `customers`, `technicians`, `visits`, `waiting_list`, `call_responses`, and `final_schedule` (`UNIQUE (technician_id, scheduled_date, time_slot)`).
 - **MongoDB ([src/db/mongo.py](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/src/db/mongo.py)):** `call_transcripts`, `extracted_details`, and `agent_decision_logs`.

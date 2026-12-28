@@ -71,3 +71,13 @@
   - Full suite (`pytest -v tests/`): **73 passed in 9.24s** (all 8 assignment scenarios + 10 JSONL extraction examples + all unit/workflow tests).
   - Demo CLI (`scripts/demo.py --scenario all` and `--scenario backfill`): executed cleanly with deterministic mocks.
   - Live PostgreSQL, MongoDB, Gemini, and LangSmith trace verification remain pending (no `.env` / API keys / local DB services running in current environment).
+
+## Operations Dashboard (FastAPI + React + TypeScript + Tailwind)
+- **Status:** Completed
+- **Scope:**
+  - Added FastAPI backend (`src/api/app.py`, `src/api/state_service.py`) exposing `/api/health`, `/api/overview`, `/api/simulate-call`, `/api/scenarios/{key}`, and `/api/reset` wired to the existing LangGraph `run_workflow()` and `ApplianceKnowledgeBase`.
+  - Built React + TypeScript + Tailwind CSS dispatch dashboard (`frontend/`) with 6 operational views: Today's Dispatch, Technician Allocation, Workflow Monitor, Demo Call Simulator, Human Escalations, and Dispatch Activity.
+  - Added `tests/test_api.py` (4 endpoint tests covering overview, cancellation waitlist backfill, all 8 assignment scenarios, and reset).
+- **Tests:**
+  - `frontend`: `tsc -b && vite build` passed in 1.57s.
+  - Backend full suite (`pytest -v tests/`): **78 passed** (74 existing + 4 API tests).
