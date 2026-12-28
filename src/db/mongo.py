@@ -120,3 +120,38 @@ def save_decision_log(
     }
     result = db["agent_decision_logs"].insert_one(doc)
     return str(result.inserted_id)
+
+
+def fetch_recent_decision_logs(
+    limit: int = 50,
+    mongodb_uri: Optional[str] = None,
+    db_name: Optional[str] = None,
+) -> list[dict[str, Any]]:
+    """Retrieve recent decision logs from MongoDB ordered newest-first."""
+    db = get_mongo_db(mongodb_uri, db_name)
+    cursor = db["agent_decision_logs"].find({}, {"_id": 0}).sort("timestamp", -1).limit(limit)
+    return list(cursor)
+
+
+def fetch_latest_transcript(
+    visit_id: int,
+    mongodb_uri: Optional[str] = None,
+    db_name: Optional[str] = None,
+) -> Optional[dict[str, Any]]:
+    """Retrieve the latest call transcript document for a visit from MongoDB."""
+    db = get_mongo_db(mongodb_uri, db_name)
+    return db["call_transcripts"].find_one(
+        {"visit_id": visit_id}, {"_id": 0}, sort=[("created_at", -1)]
+    )
+
+
+def fetch_latest_extracted_details(
+    visit_id: int,
+    mongodb_uri: Optional[str] = None,
+    db_name: Optional[str] = None,
+) -> Optional[dict[str, Any]]:
+    """Retrieve the latest extracted details document for a visit from MongoDB."""
+    db = get_mongo_db(mongodb_uri, db_name)
+    return db["extracted_details"].find_one(
+        {"visit_id": visit_id}, {"_id": 0}, sort=[("created_at", -1)]
+    )

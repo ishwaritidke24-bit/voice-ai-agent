@@ -50,21 +50,21 @@ class DecisionAgent:
 
     def __init__(
         self,
-        assign_slot_fn: Callable[[int, str, str], Optional[int]] = pg_db.assign_technician_slot,
-        release_assignment_fn: Callable[[int, str], Optional[dict]] = pg_db.release_visit_assignment,
-        promote_waitlist_fn: Callable[[int, str, str], Optional[int]] = pg_db.promote_from_waitlist,
-        available_slots_fn: Callable[[str], list[str]] = pg_db.get_available_slots,
-        update_status_fn: Callable[[int, str], None] = pg_db.update_visit_status,
-        mark_dnc_fn: Callable[[int, int], Optional[dict]] = pg_db.mark_customer_do_not_call,
-        save_decision_log_fn: Callable[..., str] = mongo_db.save_decision_log,
+        assign_slot_fn: Optional[Callable[[int, str, str], Optional[int]]] = None,
+        release_assignment_fn: Optional[Callable[[int, str], Optional[dict]]] = None,
+        promote_waitlist_fn: Optional[Callable[[int, str, str], Optional[int]]] = None,
+        available_slots_fn: Optional[Callable[[str], list[str]]] = None,
+        update_status_fn: Optional[Callable[[int, str], None]] = None,
+        mark_dnc_fn: Optional[Callable[[int, int], Optional[dict]]] = None,
+        save_decision_log_fn: Optional[Callable[..., str]] = None,
     ) -> None:
-        self.assign_slot_fn = assign_slot_fn
-        self.release_assignment_fn = release_assignment_fn
-        self.promote_waitlist_fn = promote_waitlist_fn
-        self.available_slots_fn = available_slots_fn
-        self.update_status_fn = update_status_fn
-        self.mark_dnc_fn = mark_dnc_fn
-        self.save_decision_log_fn = save_decision_log_fn
+        self.assign_slot_fn = assign_slot_fn or pg_db.assign_technician_slot
+        self.release_assignment_fn = release_assignment_fn or pg_db.release_visit_assignment
+        self.promote_waitlist_fn = promote_waitlist_fn or pg_db.promote_from_waitlist
+        self.available_slots_fn = available_slots_fn or pg_db.get_available_slots
+        self.update_status_fn = update_status_fn or pg_db.update_visit_status
+        self.mark_dnc_fn = mark_dnc_fn or pg_db.mark_customer_do_not_call
+        self.save_decision_log_fn = save_decision_log_fn or mongo_db.save_decision_log
 
     def _persist_log(self, result: DecisionAgentResult) -> None:
         self.save_decision_log_fn(

@@ -81,3 +81,14 @@
 - **Tests:**
   - `frontend`: `tsc -b && vite build` passed in 1.57s.
   - Backend full suite (`pytest -v tests/`): **78 passed** (74 existing + 4 API tests).
+
+## Live Database Integration (`USE_LIVE_DB`)
+- **Status:** Completed (Code & Contract Verified; Live DB Services Not Running in Current Environment)
+- **Scope:**
+  - Added `USE_LIVE_DB` (`false` default) to `src/config.py` and `.env.example`.
+  - Added PostgreSQL read/update helpers (`update_visit_details`, `fetch_visits_overview`, `fetch_technician_lanes`, `fetch_waiting_list`) in `src/db/postgres.py`, `seed_if_empty()` in `data/mock_seed.py`, and MongoDB read helpers (`fetch_recent_decision_logs`, `fetch_latest_transcript`, `fetch_latest_extracted_details`) in `src/db/mongo.py`.
+  - Updated `DispatchStateService` (`src/api/state_service.py`) and `src/api/app.py` (`/api/health` and `HTTP 503` fail-fast) to connect `CallingAgent`, `DetailAgent`, and `DecisionAgent` to real PostgreSQL/MongoDB persistence via `build_workflow()` when `USE_LIVE_DB=true`, without resetting existing live DBs on startup or silently falling back to mocks.
+  - Added `tests/test_live_db_integration.py` (3 tests covering fail-fast `503`/degraded health, no-reset startup, and live-mode read/write wiring via controlled test doubles).
+- **Tests:**
+  - Full suite (`pytest -v tests/`): **81 passed** (`FAISS_NO_AVX2=1`).
+  - Live PostgreSQL (`localhost:5432`) connection check failed with `ConnectionTimeout` (no PostgreSQL service running in current environment). Live DB end-to-end execution remains pending until PostgreSQL and MongoDB services are started.

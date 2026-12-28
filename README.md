@@ -35,8 +35,9 @@ The repository includes a B2B field-service dispatch dashboard connected directl
    npm run dev
    ```
 3. Open `http://localhost:5173` in your browser.
-   - **Offline mode:** Works out of the box with no API keys or running databases using `DemoStateStore` and `USE_MOCK_LLM=true` (clearly labeled `Offline Deterministic Simulation` in the UI).
-   - **Live integrations:** Live PostgreSQL (`POSTGRES_URI`), MongoDB (`MONGODB_URI`), Gemini (`GEMINI_API_KEY`, `USE_MOCK_LLM=false`), and LangSmith (`LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`) require configuring `.env` and running `scripts/init_db.py`.
+   - **Offline mode (`USE_LIVE_DB=false`, default):** Works out of the box with no API keys or running databases using `DemoStateStore` and `USE_MOCK_LLM=true` (labeled `Offline Deterministic Simulation` in the UI).
+   - **Live database mode (`USE_LIVE_DB=true`):** Set `USE_LIVE_DB=true`, `POSTGRES_URI`, `MONGODB_URI`, and `MONGODB_DB_NAME` in `.env`, initialize & seed once with `.\.venv\Scripts\python.exe scripts/init_db.py`, and start the backend. The app fails explicitly (`HTTP 503` / degraded `/api/health`) if PostgreSQL or MongoDB is unreachable—it never silently falls back to mock storage.
+   - **Live Gemini & LangSmith:** Set `USE_MOCK_LLM=false`, `GEMINI_API_KEY`, `LANGSMITH_API_KEY`, and `LANGSMITH_TRACING=true` in `.env`.
 
 ## Database Design & Live Setup
 - **PostgreSQL ([src/db/postgres.py](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/src/db/postgres.py)):** `customers`, `technicians`, `visits`, `waiting_list`, `call_responses`, and `final_schedule` (`UNIQUE (technician_id, scheduled_date, time_slot)`).

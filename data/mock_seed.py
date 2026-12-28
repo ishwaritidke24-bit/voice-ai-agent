@@ -137,3 +137,15 @@ def reset_and_seed_database(postgres_uri: str | None = None) -> dict[str, int]:
         "visits": len(INITIAL_VISITS),
         "waiting_list": len(WAITING_LIST_ENTRIES),
     }
+
+
+def seed_if_empty(postgres_uri: str | None = None) -> dict[str, Any]:
+    """Initialize schema and seed mock data ONLY if tables are empty (safe for live DB)."""
+    init_postgres_schema(postgres_uri)
+    with postgres_transaction(postgres_uri) as conn:
+        row = conn.execute("SELECT COUNT(*) AS cnt FROM visits").fetchone()
+        existing_count = int(row["cnt"]) if row else 0
+    if existing_count > 0:
+        return {"seeded": False, "existing_visits": existing_count}
+    counts = reset_and_seed_database(postgres_uri)
+    return {"seeded": True, **counts}

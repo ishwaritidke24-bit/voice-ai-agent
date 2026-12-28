@@ -17,6 +17,7 @@ class Settings:
     gemini_model: str
     gemini_embedding_model: str
     use_mock_llm: bool
+    use_live_db: bool
     langsmith_tracing: bool
     langsmith_api_key: str
     langsmith_project: str
@@ -34,6 +35,7 @@ class Settings:
                 "GEMINI_EMBEDDING_MODEL", "models/text-embedding-004"
             ),
             use_mock_llm=os.getenv("USE_MOCK_LLM", "false").lower() in ("1", "true", "yes"),
+            use_live_db=os.getenv("USE_LIVE_DB", "false").lower() in ("1", "true", "yes"),
             langsmith_tracing=os.getenv("LANGSMITH_TRACING", "false").lower()
             in ("1", "true", "yes"),
             langsmith_api_key=os.getenv("LANGSMITH_API_KEY", ""),

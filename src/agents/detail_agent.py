@@ -283,14 +283,14 @@ class DetailAgent:
         use_mock: Optional[bool] = None,
         llm_extractor: Optional[Callable[[str], Any]] = None,
         knowledge_base: Optional[ApplianceKnowledgeBase] = None,
-        save_extracted_fn: Callable[..., str] = mongo_db.save_extracted_details,
+        save_extracted_fn: Optional[Callable[..., str]] = None,
     ) -> None:
         settings = get_settings()
         self.use_mock = settings.use_mock_llm if use_mock is None else use_mock
         self.model_name = "mock-bilingual-extractor" if self.use_mock else settings.gemini_model
         self.llm_extractor = llm_extractor
         self.kb = knowledge_base
-        self.save_extracted_fn = save_extracted_fn
+        self.save_extracted_fn = save_extracted_fn or mongo_db.save_extracted_details
 
     def _run_extractor(self, text: str) -> ExtractedDetailsModel:
         if self.llm_extractor is not None:

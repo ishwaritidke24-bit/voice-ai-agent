@@ -104,20 +104,20 @@ class CallingAgent:
 
     def __init__(
         self,
-        is_dnc_fn: Callable[[int], bool] = pg_db.is_customer_do_not_call,
-        mark_dnc_fn: Callable[[int, int], Optional[dict]] = pg_db.mark_customer_do_not_call,
-        record_response_fn: Callable[..., int] = pg_db.record_call_response,
-        update_status_fn: Callable[[int, str], None] = pg_db.update_visit_status,
-        release_assignment_fn: Callable[[int, str], Optional[dict]] = pg_db.release_visit_assignment,
-        save_transcript_fn: Callable[..., str] = mongo_db.save_call_transcript,
+        is_dnc_fn: Optional[Callable[[int], bool]] = None,
+        mark_dnc_fn: Optional[Callable[[int, int], Optional[dict]]] = None,
+        record_response_fn: Optional[Callable[..., int]] = None,
+        update_status_fn: Optional[Callable[[int, str], None]] = None,
+        release_assignment_fn: Optional[Callable[[int, str], Optional[dict]]] = None,
+        save_transcript_fn: Optional[Callable[..., str]] = None,
         max_invalid_retries: int = 2,
     ) -> None:
-        self.is_dnc_fn = is_dnc_fn
-        self.mark_dnc_fn = mark_dnc_fn
-        self.record_response_fn = record_response_fn
-        self.update_status_fn = update_status_fn
-        self.release_assignment_fn = release_assignment_fn
-        self.save_transcript_fn = save_transcript_fn
+        self.is_dnc_fn = is_dnc_fn or pg_db.is_customer_do_not_call
+        self.mark_dnc_fn = mark_dnc_fn or pg_db.mark_customer_do_not_call
+        self.record_response_fn = record_response_fn or pg_db.record_call_response
+        self.update_status_fn = update_status_fn or pg_db.update_visit_status
+        self.release_assignment_fn = release_assignment_fn or pg_db.release_visit_assignment
+        self.save_transcript_fn = save_transcript_fn or mongo_db.save_call_transcript
         self.max_invalid_retries = max_invalid_retries
 
     def run(

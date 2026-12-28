@@ -14,6 +14,7 @@ if sys.platform == "win32":
     os.environ.setdefault("FAISS_NO_AVX2", "1")
 
 from src.api.state_service import DispatchStateService
+from src.db.postgres import DatabaseConnectionError
 
 
 class SimulateCallRequest(BaseModel):
@@ -43,16 +44,14 @@ def create_app(service: Optional[DispatchStateService] = None) -> FastAPI:
 
     @app.get("/api/health")
     def health() -> dict:
-        return {
-            "status": "ok",
-            "mode": "offline_simulation",
-            "live_db_connected": False,
-            "live_llm_enabled": False,
-        }
+        return state_service.get_health()
 
     @app.get("/api/overview")
     def overview() -> dict:
-        return state_service.get_overview()
+        try:
+            return state_service.get_overview()
+        except DatabaseConnectionError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     @app.post("/api/simulate-call")
     def simulate_call(payload: SimulateCallRequest) -> dict:
@@ -65,6 +64,8 @@ def create_app(service: Optional[DispatchStateService] = None) -> FastAPI:
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except DatabaseConnectionError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     @app.post("/api/scenarios/{scenario_key}")
     def run_scenario(scenario_key: str) -> dict:
@@ -72,11 +73,16 @@ def create_app(service: Optional[DispatchStateService] = None) -> FastAPI:
             return state_service.run_preset_scenario(scenario_key)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except DatabaseConnectionError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     @app.post("/api/reset")
     def reset() -> dict:
-        state_service.reset()
-        return {"status": "reset", "overview": state_service.get_overview()}
+        try:
+            state_service.reset()
+            return {"status": "reset", "overview": state_service.get_overview()}
+        except DatabaseConnectionError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return app
 
