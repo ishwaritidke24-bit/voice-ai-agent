@@ -5,10 +5,11 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from src.api.app import create_app
+from src.api.state_service import DispatchStateService
 
 
 def _client() -> TestClient:
-    return TestClient(create_app())
+    return TestClient(create_app(DispatchStateService(use_live_db=False)))
 
 
 def test_health_and_initial_overview() -> None:
