@@ -108,13 +108,28 @@ class DetailAgentResult(BaseModel):
 
     def to_state_update(self) -> dict[str, Any]:
         """Convert result into a LangGraph AgentState partial update dictionary."""
+        reason = self.escalation_reason
+        if not reason:
+            if self.ambiguous_slot:
+                reason = (
+                    f"Ambiguous time preference ({self.raw_time_expression or 'unspecified'}) "
+                    "cannot be converted to a fixed slot; requires clarification."
+                )
+            elif self.missing_fields:
+                reason = (
+                    f"Missing required details ({', '.join(self.missing_fields)}); "
+                    "requires clarification."
+                )
+            else:
+                reason = "Details extracted cleanly."
+
         return {
             "extracted_details": self.model_dump(),
             "rag_context": [s.get("content", "") for s in self.rag_sources],
             "rag_cost_found": self.rag_cost_found,
             "escalation_required": self.requires_escalation,
             "escalation_reason": self.escalation_reason,
-            "decision_reason": self.escalation_reason or "Details extracted cleanly.",
+            "decision_reason": reason,
             "agent_steps": ["detail_agent"],
         }
 

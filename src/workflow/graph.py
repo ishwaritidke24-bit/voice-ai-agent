@@ -42,17 +42,27 @@ class WorkflowResult(BaseModel):
     decision_result: Optional[dict[str, Any]] = None
 
 
-def configure_langsmith() -> bool:
-    """Configure LangSmith environment variables when enabled; never fail if disabled."""
+def configure_langsmith(disable_tracing: bool = False) -> bool:
+    """Configure LangSmith environment variables when enabled; disable cleanly in offline mode."""
+    if disable_tracing:
+        os.environ["LANGSMITH_TRACING"] = "false"
+        os.environ["LANGCHAIN_TRACING_V2"] = "false"
+        return False
+
     settings = get_settings()
-    if settings.langsmith_tracing and settings.langsmith_api_key:
+    key = settings.langsmith_api_key.strip()
+    is_placeholder = not key or key == "your_langsmith_api_key_here"
+    if settings.langsmith_tracing and not is_placeholder:
         os.environ["LANGSMITH_TRACING"] = "true"
         os.environ["LANGCHAIN_TRACING_V2"] = "true"
-        os.environ["LANGSMITH_API_KEY"] = settings.langsmith_api_key
-        os.environ["LANGCHAIN_API_KEY"] = settings.langsmith_api_key
+        os.environ["LANGSMITH_API_KEY"] = key
+        os.environ["LANGCHAIN_API_KEY"] = key
         os.environ["LANGSMITH_PROJECT"] = settings.langsmith_project
         os.environ["LANGCHAIN_PROJECT"] = settings.langsmith_project
         return True
+
+    os.environ["LANGSMITH_TRACING"] = "false"
+    os.environ["LANGCHAIN_TRACING_V2"] = "false"
     return False
 
 
@@ -240,9 +250,10 @@ def run_workflow(
     dtmf_inputs: Optional[list[str]] = None,
     customer_utterances: Optional[list[str]] = None,
     compiled_graph: Any = None,
+    disable_tracing: bool = False,
 ) -> WorkflowResult:
     """Execute the end-to-end LangGraph workflow for a single visit."""
-    configure_langsmith()
+    configure_langsmith(disable_tracing=disable_tracing)
     graph = compiled_graph or build_workflow()
 
     initial_state: AgentState = {

@@ -11,6 +11,10 @@ from typing import Any, Optional
 if sys.platform == "win32":
     os.environ.setdefault("FAISS_NO_AVX2", "1")
 
+# Explicitly disable LangSmith trace uploads in offline demo mode
+os.environ["LANGSMITH_TRACING"] = "false"
+os.environ["LANGCHAIN_TRACING_V2"] = "false"
+
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -236,7 +240,7 @@ SCENARIOS: dict[str, dict[str, Any]] = {
         "customer_utterances": ["Washing Machine drainage blocked, near Water Tank, come sometime after lunch, maybe."],
     },
     "5": {
-        "title": "Test Case 5: Requested Slot Already Full (09:00-11:00)",
+        "title": "Test Case 5: Requested Slot Already Full (09:00-11:00) - Reject Overbooking & Suggest Alternatives",
         "visit_id": 8,
         "call_answered": True,
         "dtmf_inputs": ["3"],
@@ -268,38 +272,55 @@ SCENARIOS: dict[str, dict[str, Any]] = {
 
 
 def _print_result(key: str, cfg: dict[str, Any], res: WorkflowResult) -> None:
-    print("=" * 72)
-    print(f"[{key}] {cfg['title']}")
-    print(f"  Visit ID: {res.visit_id} | Customer ID: {res.customer_id}")
-    print(f"  DTMF: {cfg['dtmf_inputs']} | Utterances: {cfg['customer_utterances']}")
-    print(f"  Path: {' -> '.join(res.agent_steps)}")
-    print(f"  Workflow Status: {res.workflow_status} | Booking Status: {res.booking_status}")
+    lines = [
+        "=" * 76,
+        f"[{key}] {cfg['title']}",
+        f"  Visit ID        : {res.visit_id} | Customer ID: {res.customer_id}",
+        f"  Customer Input  : DTMF={cfg['dtmf_inputs']} | Utterances={cfg['customer_utterances']}",
+        f"  Agent Path      : {' -> '.join(res.agent_steps)}",
+        f"  Workflow Status : {res.workflow_status}",
+        f"  Booking Status  : {res.booking_status}",
+    ]
     if res.assigned_technician_id:
-        print(f"  Technician Assigned: Tech-{res.assigned_technician_id} ({res.assigned_slot})")
+        lines.append(
+            f"  Tech Assigned   : Tech-{res.assigned_technician_id} ({res.assigned_slot})"
+        )
     if res.waitlist_promoted_visit_id:
-        print(f"  Waitlist Promoted: New Visit ID {res.waitlist_promoted_visit_id}")
+        lines.append(
+            f"  Waitlist Promo  : Promoted New Visit ID {res.waitlist_promoted_visit_id}"
+        )
+    alt_slots = (res.decision_result or {}).get("alternative_slots") or []
+    if alt_slots:
+        lines.append(f"  Alternatives    : {', '.join(alt_slots)}")
     if res.escalation_required:
-        print(f"  HUMAN ESCALATION: YES | Reason: {res.escalation_reason}")
-    print(f"  Decision Reason: {res.decision_reason}")
+        lines.append("  Human Escalation: YES")
+        lines.append(f"  Escalation Why  : {res.escalation_reason}")
+    else:
+        lines.append("  Human Escalation: NO")
+    lines.append(f"  Final Decision  : {res.decision_reason}")
+    print("\n".join(lines), flush=True)
 
 
 def run_demo(selected: str) -> int:
     """Run one or all demo scenarios using deterministic mock mode."""
-    store = DemoStateStore()
     kb = ApplianceKnowledgeBase(use_mock=True)
-    graph = build_demo_graph(store, kb)
+    seed_preview = DemoStateStore()
 
-    print("Shramii Voice AI Agent — Deterministic Offline Demo")
+    print("Shramii Voice AI Agent — Deterministic Offline Demo", flush=True)
     print(
-        f"Seeded: {len(store.technicians)} technicians, "
-        f"{len(INITIAL_VISITS)} visits, {len(store.waiting_list)} waiting-list customers"
+        f"Seeded: {len(seed_preview.technicians)} technicians, "
+        f"{len(INITIAL_VISITS)} visits, {len(seed_preview.waiting_list)} waiting-list customers",
+        flush=True,
     )
-    print("Note: Using deterministic mock DB & mock LLM mode (no live calls or external APIs).\n")
+    print(
+        "Mode: Deterministic mock DB & mock LLM (LangSmith tracing disabled for offline demo).\n",
+        flush=True,
+    )
 
     keys = list(SCENARIOS.keys()) if selected == "all" else [selected]
     for key in keys:
         if key not in SCENARIOS:
-            print(f"Unknown scenario '{key}'. Use --list to see valid options.")
+            print(f"Unknown scenario '{key}'. Use --list to see valid options.", flush=True)
             return 1
         # Use a fresh deterministic store per scenario so prior cancellations do not alter slot capacity
         store = DemoStateStore()
@@ -318,6 +339,7 @@ def run_demo(selected: str) -> int:
             dtmf_inputs=cfg["dtmf_inputs"],
             customer_utterances=cfg["customer_utterances"],
             compiled_graph=graph,
+            disable_tracing=True,
         )
         _print_result(key, cfg, res)
 
@@ -331,10 +353,12 @@ def run_demo(selected: str) -> int:
                 current_slot=visit["slot"],
                 dtmf_inputs=["1"],
                 compiled_graph=graph,
+                disable_tracing=True,
             )
             print(
-                f"  [Follow-up Call Attempt] call_outcome={res_blocked.call_outcome}, "
-                f"booking_status={res_blocked.booking_status}, steps={res_blocked.agent_steps}"
+                f"  [Follow-up Call]: Blocked (call_outcome={res_blocked.call_outcome}, "
+                f"booking_status={res_blocked.booking_status}, steps={res_blocked.agent_steps})",
+                flush=True,
             )
 
     return 0

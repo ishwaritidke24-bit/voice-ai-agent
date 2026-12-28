@@ -103,6 +103,8 @@ def test_scenario_4_ambiguous_time_after_lunch_maybe() -> None:
     assert res.booking_status == "ESCALATED"
     assert res.escalation_required is True
     assert res.assigned_technician_id is None
+    assert "details extracted cleanly" not in (res.escalation_reason or "").lower()
+    assert "ambiguous" in res.decision_reason.lower()
 
 
 def test_scenario_5_full_requested_slot_not_overbooked() -> None:

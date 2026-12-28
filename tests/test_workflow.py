@@ -357,3 +357,24 @@ def test_13_repeated_workflow_execution_no_duplicate_booking() -> None:
     assert res1.assigned_technician_id == 1
     assert res2.assigned_technician_id == 1
     assert len([v for v in sched_db.final_schedule if v == 1]) == 1
+
+
+def test_14_langsmith_disabled_for_offline_and_placeholder_keys(
+    monkeypatch: Any,
+) -> None:
+    """Offline mode and placeholder LangSmith keys explicitly disable tracing to prevent 403s."""
+    import os
+    from src.workflow.graph import configure_langsmith
+
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("LANGCHAIN_TRACING_V2", "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "your_langsmith_api_key_here")
+    assert configure_langsmith(disable_tracing=False) is False
+    assert os.environ["LANGSMITH_TRACING"] == "false"
+    assert os.environ["LANGCHAIN_TRACING_V2"] == "false"
+
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "ls_real_looking_key_for_test")
+    assert configure_langsmith(disable_tracing=True) is False
+    assert os.environ["LANGSMITH_TRACING"] == "false"
+    assert os.environ["LANGCHAIN_TRACING_V2"] == "false"
