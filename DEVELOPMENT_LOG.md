@@ -92,3 +92,12 @@
 - **Tests:**
   - Full suite (`pytest -v tests/`): **81 passed** (`FAISS_NO_AVX2=1`).
   - Live PostgreSQL (`localhost:5432`) connection check failed with `ConnectionTimeout` (no PostgreSQL service running in current environment). Live DB end-to-end execution remains pending until PostgreSQL and MongoDB services are started.
+
+## LangSmith Trace Verification
+- **Status:** Completed
+- **Scope:**
+  - Updated `run_workflow()` in `src/workflow/graph.py` to use `langchain_core.tracers.context.tracing_v2_enabled` with explicit `LangSmith` client flushing when `LANGSMITH_TRACING=true`.
+  - Captured and verified 2 traces in LangSmith project `shramii-voice-ai-agent` (`0a078db7-4da8-4d3c-a6e6-45fd663af664`) using isolated synthetic `DemoStateStore` data:
+    - Successful trace (`visit-8-workflow`): `01a2c086-8f8a-73c3-ba80-c7809123b165` (`calling_agent -> detail_agent -> decision_agent`)
+    - Human-handoff trace (`visit-6-workflow`): `01a2c086-93d4-7fa6-898a-660e324a5368` (`calling_agent -> detail_agent -> human_handoff`)
+  - Documented both traces in `docs/langsmith_traces.md`.

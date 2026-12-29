@@ -5,7 +5,9 @@ from __future__ import annotations
 import os
 from typing import Any, Callable, Optional
 
+from langchain_core.tracers.context import tracing_v2_enabled
 from langgraph.graph import END, START, StateGraph
+import langsmith
 from pydantic import BaseModel, Field
 
 from src.agents.calling_agent import CallingAgent
@@ -253,7 +255,8 @@ def run_workflow(
     disable_tracing: bool = False,
 ) -> WorkflowResult:
     """Execute the end-to-end LangGraph workflow for a single visit."""
-    configure_langsmith(disable_tracing=disable_tracing)
+    tracing_enabled = configure_langsmith(disable_tracing=disable_tracing)
+    settings = get_settings()
     graph = compiled_graph or build_workflow()
 
     initial_state: AgentState = {
@@ -287,18 +290,27 @@ def run_workflow(
         "error_message": None,
     }
 
-    final_state = graph.invoke(
-        initial_state,
-        config={
-            "run_name": f"visit-{visit_id}-workflow",
-            "metadata": {
-                "customer_id": customer_id,
-                "visit_id": visit_id,
-                "scheduled_date": scheduled_date,
-                "workflow_stage": "voice_ai_orchestration",
-            },
+    invoke_config: dict[str, Any] = {
+        "run_name": f"visit-{visit_id}-workflow",
+        "metadata": {
+            "customer_id": customer_id,
+            "visit_id": visit_id,
+            "scheduled_date": scheduled_date,
+            "workflow_stage": "voice_ai_orchestration",
         },
-    )
+    }
+
+    if tracing_enabled:
+        ls_client = langsmith.Client()
+        with tracing_v2_enabled(
+            project_name=settings.langsmith_project,
+            client=ls_client,
+        ):
+            final_state = graph.invoke(initial_state, config=invoke_config)
+        ls_client.flush()
+    else:
+        with langsmith.tracing_context(enabled=False):
+            final_state = graph.invoke(initial_state, config=invoke_config)
 
     return WorkflowResult(
         visit_id=final_state["visit_id"],
