@@ -80,3 +80,27 @@ def test_unknown_visit_and_reset() -> None:
     res_reset = client.post("/api/reset")
     assert res_reset.status_code == 200
     assert res_reset.json()["overview"]["summary"]["waiting_list_count"] == 4
+
+
+def test_overview_refresh_reflects_latest_state() -> None:
+    """Subsequent GET /api/overview calls return updated visits, technicians, and waiting list."""
+    client = _client()
+    initial = client.get("/api/overview").json()
+    assert initial["summary"]["waiting_list_count"] == 4
+
+    # Cancel Visit 4 -> promotes waitlist customer into 11:00-13:00
+    client.post(
+        "/api/simulate-call",
+        json={"visit_id": 4, "call_answered": True, "dtmf_inputs": ["2"], "customer_utterances": []},
+    )
+
+    refreshed = client.get("/api/overview").json()
+    assert refreshed["summary"]["waiting_list_count"] == 3
+    assert refreshed["summary"]["cancelled"] == 1
+    assert any(w["status"] == "PROMOTED" for w in refreshed["waiting_list"])
+    assert any(v["is_from_waitlist"] for v in refreshed["visits"])
+    tech1_11 = next(
+        s for s in refreshed["technicians"][0]["slots"] if s["time_slot"] == "11:00-13:00"
+    )
+    assert tech1_11["occupied"] is True
+    assert tech1_11["visit"]["is_from_waitlist"] is True

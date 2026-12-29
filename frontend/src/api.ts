@@ -2,18 +2,28 @@ import type { DashboardOverview, WorkflowRunRecord } from './types';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
+    cache: 'no-store',
     headers: { 'Content-Type': 'application/json' },
     ...init,
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(text || `HTTP ${res.status}`);
+    let message = text || `HTTP ${res.status}`;
+    try {
+      const parsed = JSON.parse(text) as { detail?: string };
+      if (parsed?.detail) {
+        message = parsed.detail;
+      }
+    } catch {
+      // Keep plain-text response if not JSON
+    }
+    throw new Error(message);
   }
   return res.json() as Promise<T>;
 }
 
-export function fetchOverview(): Promise<DashboardOverview> {
-  return requestJson<DashboardOverview>('/api/overview');
+export function fetchOverview(signal?: AbortSignal): Promise<DashboardOverview> {
+  return requestJson<DashboardOverview>('/api/overview', { signal });
 }
 
 export function simulateCall(payload: {

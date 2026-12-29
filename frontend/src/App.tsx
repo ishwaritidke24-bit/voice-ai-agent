@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   fetchOverview,
   resetSimulation,
@@ -34,13 +34,19 @@ export function App() {
   const [tab, setTab] = useState<TabKey>('overview');
   const [data, setData] = useState<DashboardOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedVisitId, setSelectedVisitId] = useState<number>(1);
   const [submittingCall, setSubmittingCall] = useState(false);
   const [runningScenario, setRunningScenario] = useState<string | null>(null);
+  const refreshInFlightRef = useRef(false);
 
   const loadOverview = useCallback(async () => {
-    setLoading(true);
+    if (refreshInFlightRef.current) {
+      return;
+    }
+    refreshInFlightRef.current = true;
+    setRefreshing(true);
     setError(null);
     try {
       const res = await fetchOverview();
@@ -52,7 +58,9 @@ export function App() {
           : 'Unable to reach the dispatch backend on /api/overview.'
       );
     } finally {
+      refreshInFlightRef.current = false;
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -166,10 +174,11 @@ export function App() {
           <div className="flex flex-col gap-2 pt-1">
             <button
               type="button"
+              disabled={refreshing}
               onClick={() => void loadOverview()}
-              className="w-full py-2 px-3 text-sm font-medium border border-[#C9C0AC] rounded-sm bg-[#FBF9F4] hover:bg-white text-[#252B27] cursor-pointer"
+              className="w-full py-2 px-3 text-sm font-medium border border-[#C9C0AC] rounded-sm bg-[#FBF9F4] hover:bg-white text-[#252B27] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
-              Refresh Schedule
+              {refreshing ? 'Refreshing...' : 'Refresh Schedule'}
             </button>
             {!isLiveMode && (
               <button
@@ -196,10 +205,11 @@ export function App() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={refreshing}
               onClick={() => void loadOverview()}
-              className="px-3 py-1.5 text-sm font-medium border border-[#C9C0AC] rounded-sm bg-[#FBF9F4] text-[#252B27] cursor-pointer"
+              className="px-3 py-1.5 text-sm font-medium border border-[#C9C0AC] rounded-sm bg-[#FBF9F4] text-[#252B27] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
-              Refresh
+              {refreshing ? 'Refreshing...' : 'Refresh'}
             </button>
             {!isLiveMode && (
               <button
@@ -242,6 +252,15 @@ export function App() {
       {/* Main Content Area */}
       <main className="flex-1 lg:pl-64">
         <div className="max-w-6xl mx-auto px-6 lg:px-10 py-8">
+          {refreshing && data && (
+            <div
+              role="status"
+              className="mb-5 px-4 py-2.5 border border-[#E8D29B] bg-[#FBF5E6] text-[#805B10] text-sm font-medium rounded-sm"
+            >
+              Refreshing schedule from backend...
+            </div>
+          )}
+
           {error && (
             <div className="mb-6 p-4 border border-[#E7B5A5] bg-[#FBF0EC] text-[#A44425] text-base rounded-sm flex flex-wrap items-center justify-between gap-3">
               <span>{error}</span>
