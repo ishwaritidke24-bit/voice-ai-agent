@@ -267,7 +267,7 @@ export function App() {
           {loading && !data ? (
             <div className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm p-12 text-center space-y-2">
               <div className="text-lg font-medium text-[#252B27]">
-                Loading tomorrow&apos;s dispatch schedule...
+                Loading dispatch schedule...
               </div>
               <div className="text-base text-[#58605B]">
                 Retrieving customer visits, technician lanes, and waiting list.

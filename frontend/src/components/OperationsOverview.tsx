@@ -6,8 +6,42 @@ interface Props {
   onSelectVisitForCall: (visitId: number) => void;
 }
 
+function toLocalIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatDispatchHeading(scheduledDate: string): { heading: string; phrase: string } {
+  const now = new Date();
+  const todayIso = toLocalIsoDate(now);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const tomorrowIso = toLocalIsoDate(tomorrow);
+
+  if (scheduledDate === todayIso) {
+    return { heading: "Today's Dispatch", phrase: "today's" };
+  }
+  if (scheduledDate === tomorrowIso) {
+    return { heading: "Tomorrow's Dispatch", phrase: "tomorrow's" };
+  }
+
+  const parts = scheduledDate.split('-').map(Number);
+  if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+    const localDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    const formatted = localDate.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    return { heading: `Dispatch — ${formatted}`, phrase: `the ${formatted}` };
+  }
+  return { heading: `Dispatch — ${scheduledDate}`, phrase: `the ${scheduledDate}` };
+}
+
 export function OperationsOverview({ data, onSelectVisitForCall }: Props) {
   const { summary, visits, scheduled_date } = data;
+  const { heading, phrase } = formatDispatchHeading(scheduled_date);
 
   const ledger = [
     {
@@ -41,10 +75,10 @@ export function OperationsOverview({ data, onSelectVisitForCall }: Props) {
     <div className="space-y-8">
       <div className="border-b border-[#DCD4C6] pb-6">
         <h1 className="text-3xl font-normal tracking-tight text-[#252B27]">
-          Tomorrow&apos;s Dispatch
+          {heading}
         </h1>
         <p className="text-base text-[#58605B] mt-2 max-w-3xl">
-          Shramii confirms tomorrow&apos;s home appliance repair visits, gathers missing details in
+          Shramii confirms {phrase} home appliance repair visits, gathers missing details in
           English or Hindi, and routes urgent or unclear cases to your team.
         </p>
       </div>
