@@ -13,30 +13,37 @@ function toLocalIsoDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function formatDispatchHeading(scheduledDate: string): { heading: string; phrase: string } {
+function formatDispatchHeading(scheduledDate?: string): { heading: string; phrase: string } {
+  const cleaned = scheduledDate?.trim();
+  if (!cleaned) {
+    return { heading: 'Dispatch Schedule', phrase: 'upcoming' };
+  }
+
   const now = new Date();
   const todayIso = toLocalIsoDate(now);
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const tomorrowIso = toLocalIsoDate(tomorrow);
 
-  if (scheduledDate === todayIso) {
+  if (cleaned === todayIso) {
     return { heading: "Today's Dispatch", phrase: "today's" };
   }
-  if (scheduledDate === tomorrowIso) {
+  if (cleaned === tomorrowIso) {
     return { heading: "Tomorrow's Dispatch", phrase: "tomorrow's" };
   }
 
-  const parts = scheduledDate.split('-').map(Number);
-  if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
-    const localDate = new Date(parts[0], parts[1] - 1, parts[2]);
-    const formatted = localDate.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-    return { heading: `Dispatch — ${formatted}`, phrase: `the ${formatted}` };
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(cleaned);
+  if (match) {
+    const localDate = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    if (!Number.isNaN(localDate.getTime())) {
+      const formatted = localDate.toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+      return { heading: `Dispatch — ${formatted}`, phrase: `the ${formatted}` };
+    }
   }
-  return { heading: `Dispatch — ${scheduledDate}`, phrase: `the ${scheduledDate}` };
+  return { heading: 'Dispatch Schedule', phrase: 'upcoming' };
 }
 
 export function OperationsOverview({ data, onSelectVisitForCall }: Props) {
