@@ -16,18 +16,18 @@ import type { DashboardOverview } from './types';
 type TabKey =
   | 'overview'
   | 'dispatch'
-  | 'workflow'
   | 'simulator'
+  | 'workflow'
   | 'escalations'
   | 'activity';
 
 const TABS: { key: TabKey; label: string }[] = [
-  { key: 'overview', label: "Today's Dispatch" },
-  { key: 'dispatch', label: 'Technician Allocation' },
-  { key: 'simulator', label: 'Call Simulator' },
-  { key: 'escalations', label: 'Human Escalations' },
+  { key: 'overview', label: 'Overview' },
+  { key: 'dispatch', label: 'Technician Schedule' },
+  { key: 'simulator', label: 'Process a Request' },
   { key: 'workflow', label: 'Workflow Monitor' },
-  { key: 'activity', label: 'Dispatch Activity' },
+  { key: 'escalations', label: 'Needs Attention' },
+  { key: 'activity', label: 'Activity' },
 ];
 
 export function App() {
@@ -49,7 +49,7 @@ export function App() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Failed to connect to the FastAPI backend on /api/overview.'
+          : 'Unable to reach the dispatch backend on /api/overview.'
       );
     } finally {
       setLoading(false);
@@ -72,7 +72,7 @@ export function App() {
       const res = await simulateCall(payload);
       setData(res.overview);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Call simulation failed.');
+      setError(err instanceof Error ? err.message : 'Could not process request.');
     } finally {
       setSubmittingCall(false);
     }
@@ -97,41 +97,107 @@ export function App() {
       const res = await resetSimulation();
       setData(res.overview);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to reset simulation.');
+      setError(err instanceof Error ? err.message : 'Could not reset demo data.');
     }
   };
 
   const isLiveMode = data?.mode === 'live_database';
+  const attentionCount = data?.escalations.length ?? 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#1B2330]">
-      <header className="bg-white border-b border-[#E5E2DC] px-4 lg:px-8 py-4">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-xl font-semibold tracking-tight text-[#1B2330]">
-                Shramii Appliance Repair Dispatch
-              </h1>
-              <span
-                className={`text-xs font-mono px-2.5 py-0.5 border rounded ${
-                  isLiveMode
-                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                    : 'bg-amber-50 text-amber-900 border-amber-200'
-                }`}
-              >
-                {data?.mode_label ?? 'Connecting...'}
-              </span>
+    <div className="min-h-screen bg-[#F5F1E8] text-[#252B27] flex flex-col lg:flex-row">
+      {/* Desktop Editorial Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#EFE9DC] border-r border-[#DCD4C6] px-5 py-7 justify-between">
+        <div className="space-y-8">
+          <div className="border-b border-[#DCD4C6] pb-5">
+            <div className="font-editorial text-2xl tracking-tight text-[#24483F]">
+              Shramii
             </div>
-            <p className="text-sm text-[#5A6577] mt-1">
-              Daily confirmation queue, technician schedule, and human escalations
-            </p>
+            <div className="text-sm text-[#58605B] mt-0.5">
+              Field Operations Console
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <nav className="space-y-1.5">
+            {TABS.map((t) => {
+              const active = tab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTab(t.key)}
+                  className={`w-full text-left px-3.5 py-2.5 text-base rounded-sm flex items-center justify-between transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#24483F] text-white font-medium'
+                      : 'text-[#252B27] hover:bg-[#E5DEC9]'
+                  }`}
+                >
+                  <span>{t.label}</span>
+                  {t.key === 'escalations' && attentionCount > 0 && (
+                    <span
+                      className={`px-2 py-0.5 text-xs font-mono rounded-sm ${
+                        active
+                          ? 'bg-[#C65D3A] text-white'
+                          : 'bg-[#FBF0EC] text-[#A44425] border border-[#E7B5A5]'
+                      }`}
+                    >
+                      {attentionCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="border-t border-[#DCD4C6] pt-5 space-y-3">
+          <div className="text-xs uppercase tracking-wider text-[#58605B] font-semibold">
+            Environment
+          </div>
+          <div
+            className={`text-sm font-medium px-2.5 py-1.5 rounded-sm border ${
+              isLiveMode
+                ? 'bg-[#EBF2EF] text-[#24483F] border-[#B8CFC6]'
+                : 'bg-[#FBF5E6] text-[#805B10] border-[#E8D29B]'
+            }`}
+          >
+            {isLiveMode ? 'Live PostgreSQL & MongoDB' : 'Offline Demo Simulation'}
+          </div>
+          <div className="flex flex-col gap-2 pt-1">
             <button
               type="button"
               onClick={() => void loadOverview()}
-              className="px-3.5 py-2 text-sm font-medium border border-[#D4CFC7] rounded bg-white hover:bg-[#F2EFE9] text-[#1B2330] cursor-pointer"
+              className="w-full py-2 px-3 text-sm font-medium border border-[#C9C0AC] rounded-sm bg-[#FBF9F4] hover:bg-white text-[#252B27] cursor-pointer"
+            >
+              Refresh Schedule
+            </button>
+            {!isLiveMode && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="w-full py-2 px-3 text-sm font-medium border border-[#C9C0AC] rounded-sm bg-transparent hover:bg-[#E5DEC9] text-[#252B27] cursor-pointer"
+              >
+                Reset Demo Data
+              </button>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {/* Tablet & Mobile Header */}
+      <header className="lg:hidden bg-[#EFE9DC] border-b border-[#DCD4C6] px-5 py-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="font-editorial text-2xl text-[#24483F]">Shramii</span>
+            <span className="ml-2.5 text-sm text-[#58605B]">
+              Field Operations Console
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadOverview()}
+              className="px-3 py-1.5 text-sm font-medium border border-[#C9C0AC] rounded-sm bg-[#FBF9F4] text-[#252B27] cursor-pointer"
             >
               Refresh
             </button>
@@ -139,36 +205,32 @@ export function App() {
               <button
                 type="button"
                 onClick={handleReset}
-                className="px-3.5 py-2 text-sm font-medium border border-[#D4CFC7] rounded bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#1B2330] cursor-pointer"
+                className="px-3 py-1.5 text-sm font-medium border border-[#C9C0AC] rounded-sm bg-transparent text-[#252B27] cursor-pointer"
               >
-                Reset Demo Data
+                Reset
               </button>
             )}
           </div>
         </div>
 
-        <nav className="max-w-7xl mx-auto mt-4 flex flex-wrap gap-2">
+        <nav className="flex flex-wrap gap-2">
           {TABS.map((t) => {
             const active = tab === t.key;
-            const badge =
-              t.key === 'escalations' && data?.escalations.length
-                ? data.escalations.length
-                : null;
             return (
               <button
                 key={t.key}
                 type="button"
                 onClick={() => setTab(t.key)}
-                className={`px-3.5 py-2 text-sm font-medium rounded border cursor-pointer ${
+                className={`px-3 py-1.5 text-sm rounded-sm border cursor-pointer ${
                   active
-                    ? 'bg-[#1B2330] text-white border-[#1B2330]'
-                    : 'bg-white text-[#444E5E] border-[#E5E2DC] hover:bg-[#FAF9F6]'
+                    ? 'bg-[#24483F] text-white border-[#24483F] font-medium'
+                    : 'bg-[#FBF9F4] text-[#252B27] border-[#DCD4C6]'
                 }`}
               >
                 {t.label}
-                {badge !== null && (
-                  <span className="ml-2 px-1.5 py-0.5 bg-red-600 text-white rounded text-xs font-mono">
-                    {badge}
+                {t.key === 'escalations' && attentionCount > 0 && (
+                  <span className="ml-1.5 px-1.5 py-0.5 text-xs bg-[#C65D3A] text-white rounded-sm">
+                    {attentionCount}
                   </span>
                 )}
               </button>
@@ -177,79 +239,82 @@ export function App() {
         </nav>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6">
-        {error && (
-          <div className="mb-5 p-4 border border-red-300 bg-red-50 text-red-900 text-sm rounded flex flex-wrap items-center justify-between gap-3">
-            <span>{error}</span>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => void loadOverview()}
-                className="px-3 py-1 bg-white border border-red-300 rounded font-medium cursor-pointer"
-              >
-                Retry
-              </button>
-              <button
-                type="button"
-                onClick={() => setError(null)}
-                className="underline font-medium cursor-pointer"
-              >
-                Dismiss
-              </button>
+      {/* Main Content Area */}
+      <main className="flex-1 lg:pl-64">
+        <div className="max-w-6xl mx-auto px-6 lg:px-10 py-8">
+          {error && (
+            <div className="mb-6 p-4 border border-[#E7B5A5] bg-[#FBF0EC] text-[#A44425] text-base rounded-sm flex flex-wrap items-center justify-between gap-3">
+              <span>{error}</span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void loadOverview()}
+                  className="px-3 py-1 text-sm bg-white border border-[#E7B5A5] rounded-sm font-medium cursor-pointer"
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setError(null)}
+                  className="text-sm underline font-medium cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {loading && !data ? (
-          <div className="bg-white border border-[#E5E2DC] rounded-md p-10 text-center space-y-2">
-            <div className="text-base font-medium text-[#1B2330]">
-              Loading tomorrow&apos;s dispatch schedule...
+          {loading && !data ? (
+            <div className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm p-12 text-center space-y-2">
+              <div className="text-lg font-medium text-[#252B27]">
+                Loading tomorrow&apos;s dispatch schedule...
+              </div>
+              <div className="text-base text-[#58605B]">
+                Retrieving customer visits, technician lanes, and waiting list.
+              </div>
             </div>
-            <div className="text-sm text-[#5A6577]">
-              Fetching customer visits, technician lanes, and waiting list.
-            </div>
-          </div>
-        ) : data ? (
-          <>
-            {tab === 'overview' && (
-              <OperationsOverview
-                data={data}
-                onSelectVisitForCall={(id) => {
-                  setSelectedVisitId(id);
-                  setTab('simulator');
-                }}
-              />
-            )}
-            {tab === 'dispatch' && (
-              <TechnicianDispatch
-                technicians={data.technicians}
-                waitingList={data.waiting_list}
-              />
-            )}
-            {tab === 'workflow' && (
-              <WorkflowMonitor
-                runs={data.workflow_runs}
-                scenarios={data.scenarios}
-                runningScenario={runningScenario}
-                onRunScenario={handleRunScenario}
-              />
-            )}
-            {tab === 'simulator' && (
-              <CallSimulator
-                visits={data.visits}
-                selectedVisitId={selectedVisitId}
-                onSelectVisitId={setSelectedVisitId}
-                latestRun={data.workflow_runs[0] ?? null}
-                submitting={submittingCall}
-                onSubmitCall={handleSimulateCall}
-              />
-            )}
-            {tab === 'escalations' && (
-              <EscalationQueue escalations={data.escalations} />
-            )}
-            {tab === 'activity' && <ActivityLog events={data.activity_log} />}
-          </>
-        ) : null}
+          ) : data ? (
+            <>
+              {tab === 'overview' && (
+                <OperationsOverview
+                  data={data}
+                  onSelectVisitForCall={(id) => {
+                    setSelectedVisitId(id);
+                    setTab('simulator');
+                  }}
+                />
+              )}
+              {tab === 'dispatch' && (
+                <TechnicianDispatch
+                  technicians={data.technicians}
+                  waitingList={data.waiting_list}
+                />
+              )}
+              {tab === 'simulator' && (
+                <CallSimulator
+                  visits={data.visits}
+                  selectedVisitId={selectedVisitId}
+                  onSelectVisitId={setSelectedVisitId}
+                  latestRun={data.workflow_runs[0] ?? null}
+                  submitting={submittingCall}
+                  onSubmitCall={handleSimulateCall}
+                />
+              )}
+              {tab === 'workflow' && (
+                <WorkflowMonitor
+                  runs={data.workflow_runs}
+                  scenarios={data.scenarios}
+                  runningScenario={runningScenario}
+                  onRunScenario={handleRunScenario}
+                />
+              )}
+              {tab === 'escalations' && (
+                <EscalationQueue escalations={data.escalations} />
+              )}
+              {tab === 'activity' && <ActivityLog events={data.activity_log} />}
+            </>
+          ) : null}
+        </div>
       </main>
     </div>
   );

@@ -8,104 +8,116 @@ interface Props {
 
 export function TechnicianDispatch({ technicians, waitingList }: Props) {
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-4 gap-5">
-      <div className="xl:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-5">
-        {technicians.map((tech) => (
-          <div
-            key={tech.technician_id}
-            className="bg-white border border-[#E5E2DC] rounded-md overflow-hidden flex flex-col"
-          >
-            <div className="px-4 py-3.5 border-b border-[#E5E2DC] bg-[#FAF9F6]">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-[#5A6577]">
-                  TECH-{tech.technician_id}
-                </span>
-                <span className="text-xs text-[#5A6577]">
-                  {tech.slots.filter((s) => s.occupied).length}/{tech.slots.length} booked
-                </span>
-              </div>
-              <h3 className="text-base font-semibold text-[#1B2330] mt-0.5">
-                {tech.name}
-              </h3>
-              <p className="text-sm text-[#5A6577]">{tech.specialty}</p>
-            </div>
+    <div className="space-y-8">
+      <div className="border-b border-[#DCD4C6] pb-6">
+        <h1 className="text-3xl font-normal tracking-tight text-[#252B27]">
+          Technician Schedule
+        </h1>
+        <p className="text-base text-[#58605B] mt-2">
+          Chronological daily schedule for each field technician, alongside waiting customers eligible for open slots.
+        </p>
+      </div>
 
-            <div className="p-4 space-y-3 flex-1">
-              {tech.slots.map((slot) => (
-                <div
-                  key={slot.time_slot}
-                  className={`border rounded p-3 ${
-                    slot.occupied
-                      ? 'border-[#D9D5CD] bg-[#FCFBF8]'
-                      : 'border-dashed border-emerald-300 bg-emerald-50/40'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-semibold text-[#1B2330]">
-                      {slot.time_slot}
+      <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+        <div className="xl:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
+          {technicians.map((tech) => {
+            const bookedCount = tech.slots.filter((s) => s.occupied).length;
+            return (
+              <div
+                key={tech.technician_id}
+                className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm flex flex-col"
+              >
+                <div className="px-5 py-4 border-b border-[#DCD4C6] bg-[#EFE9DC]/60">
+                  <div className="flex items-center justify-between text-sm text-[#58605B]">
+                    <span>Technician {tech.technician_id}</span>
+                    <span className="font-medium text-[#24483F]">
+                      {bookedCount} of {tech.slots.length} booked
                     </span>
-                    {slot.visit ? (
-                      <StatusBadge status={slot.visit.status} />
-                    ) : (
-                      <span className="text-xs font-mono text-emerald-800 font-medium">
-                        OPEN SLOT
-                      </span>
-                    )}
                   </div>
+                  <h2 className="text-xl font-normal text-[#252B27] mt-1">
+                    {tech.name}
+                  </h2>
+                  <p className="text-sm text-[#58605B]">{tech.specialty}</p>
+                </div>
 
-                  {slot.visit ? (
-                    <div className="mt-2 text-sm space-y-1">
-                      <div className="font-medium text-[#1B2330]">
-                        {slot.visit.customer_name}
-                        {slot.visit.is_from_waitlist && (
-                          <span className="ml-2 px-1.5 py-0.5 text-xs bg-amber-100 text-amber-900 rounded">
-                            Waitlist Promoted
+                <div className="p-5 space-y-4 flex-1">
+                  {tech.slots.map((slot) => (
+                    <div
+                      key={slot.time_slot}
+                      className={`pl-4 border-l-2 py-1 ${
+                        slot.occupied
+                          ? 'border-[#24483F]'
+                          : 'border-dashed border-[#B8CFC6]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-sm font-semibold text-[#252B27]">
+                          {slot.time_slot}
+                        </span>
+                        {slot.visit ? (
+                          <StatusBadge status={slot.visit.status} />
+                        ) : (
+                          <span className="text-sm font-medium text-[#24483F]">
+                            Available Slot
                           </span>
                         )}
                       </div>
-                      <div className="text-[#444E5E]">
-                        {slot.visit.appliance_type} — {slot.visit.issue_description}
-                      </div>
-                      <div className="text-xs text-[#5A6577]">
-                        Landmark: {slot.visit.landmark}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-1.5 text-sm text-[#5A6577]">
-                      Available for reschedule or waitlist backfill
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
 
-      <div className="bg-white border border-[#E5E2DC] rounded-md overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-[#E5E2DC] bg-[#FAF9F6]">
-          <h3 className="text-base font-semibold text-[#1B2330]">Waiting List</h3>
-          <p className="text-sm text-[#5A6577]">
-            Priority-ordered customers eligible for cancelled slots
-          </p>
-        </div>
-        <div className="divide-y divide-[#ECEAE4]">
-          {waitingList.map((w) => (
-            <div key={w.waitlist_id} className="p-4 text-sm space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-[#1B2330]">
-                  #{w.priority} · {w.customer_name}
-                </span>
-                <StatusBadge status={w.status} />
+                      {slot.visit ? (
+                        <div className="mt-2 space-y-1">
+                          <div className="text-base font-medium text-[#252B27]">
+                            {slot.visit.customer_name}
+                            {slot.visit.is_from_waitlist && (
+                              <span className="ml-2 px-2 py-0.5 text-xs bg-[#FBF5E6] text-[#805B10] border border-[#E8D29B] rounded-sm">
+                                Waitlist Promoted
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-sm text-[#4E5651]">
+                            {slot.visit.appliance_type} — {slot.visit.issue_description}
+                          </div>
+                          <div className="text-sm text-[#58605B]">
+                            Near {slot.visit.landmark || 'unspecified landmark'}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-1.5 text-sm text-[#58605B]">
+                          Open for rescheduling or waiting-list backfill
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="text-[#444E5E]">{w.issue_description}</div>
-              <div className="flex items-center justify-between text-xs text-[#5A6577]">
-                <span>{w.landmark}</span>
-                <span className="font-mono">Pref: {w.preferred_slot}</span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
+
+        <aside className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm overflow-hidden self-start">
+          <div className="px-5 py-4 border-b border-[#DCD4C6] bg-[#EFE9DC]/60">
+            <h2 className="text-xl font-normal text-[#252B27]">Waiting Customers</h2>
+            <p className="text-sm text-[#58605B] mt-0.5">
+              Promoted in priority order when a slot opens
+            </p>
+          </div>
+          <div className="divide-y divide-[#E6DFD3]">
+            {waitingList.map((w) => (
+              <div key={w.waitlist_id} className="p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-base font-medium text-[#252B27]">
+                    {w.priority}. {w.customer_name}
+                  </span>
+                  <StatusBadge status={w.status} />
+                </div>
+                <div className="text-sm text-[#4E5651]">{w.issue_description}</div>
+                <div className="text-sm text-[#58605B] flex items-center justify-between gap-2 pt-0.5">
+                  <span>{w.landmark}</span>
+                  <span className="font-mono text-xs">{w.preferred_slot}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </aside>
       </div>
     </div>
   );

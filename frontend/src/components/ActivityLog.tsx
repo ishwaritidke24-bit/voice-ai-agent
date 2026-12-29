@@ -7,41 +7,43 @@ interface Props {
 
 export function ActivityLog({ events }: Props) {
   return (
-    <div className="bg-white border border-[#E5E2DC] rounded-md overflow-hidden">
-      <div className="px-5 py-4 border-b border-[#E5E2DC] bg-[#FAF9F6] flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-[#1B2330]">Dispatch Activity Log</h2>
-          <p className="text-sm text-[#5A6577] mt-0.5">
-            Chronological events recorded from actual workflow executions.
-          </p>
-        </div>
-        <span className="font-mono text-sm text-[#5A6577]">{events.length} events</span>
+    <div className="space-y-8">
+      <div className="border-b border-[#DCD4C6] pb-6">
+        <h1 className="text-3xl font-normal tracking-tight text-[#252B27]">
+          Activity
+        </h1>
+        <p className="text-base text-[#58605B] mt-2">
+          Chronological history of customer confirmations, cancellations, waiting-list promotions, and human escalations.
+        </p>
       </div>
 
-      {events.length === 0 ? (
-        <div className="p-10 text-center text-sm text-[#5A6577]">
-          No workflow events recorded yet. Run a simulated call or scenario to record activity.
-        </div>
-      ) : (
-        <div className="divide-y divide-[#ECEAE4]">
-          {events.map((ev, idx) => (
-            <div
-              key={`${ev.timestamp}-${ev.event_type}-${idx}`}
-              className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-sm"
-            >
-              <div className="flex flex-wrap items-center gap-3">
-                <StatusBadge status={ev.event_type} />
-                <span className="font-mono text-xs text-[#5A6577]">Visit #{ev.visit_id}</span>
-                <span className="font-medium text-[#1B2330]">{ev.customer_name}</span>
-                <span className="text-[#444E5E]">{ev.summary}</span>
+      <section className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm overflow-hidden">
+        {events.length === 0 ? (
+          <div className="p-12 text-center text-base text-[#58605B]">
+            No activity recorded yet. Process a customer request to see events appear here.
+          </div>
+        ) : (
+          <div className="divide-y divide-[#E6DFD3]">
+            {events.map((ev, idx) => (
+              <div
+                key={`${ev.timestamp}-${ev.event_type}-${idx}`}
+                className="px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-base"
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <StatusBadge status={ev.event_type} />
+                  <span className="font-medium text-[#252B27]">
+                    {ev.customer_name}
+                  </span>
+                  <span className="text-[#4E5651]">{ev.summary}</span>
+                </div>
+                <span className="font-mono text-sm text-[#58605B]">
+                  {ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : '—'}
+                </span>
               </div>
-              <span className="font-mono text-xs text-[#5A6577]">
-                {ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : '—'}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

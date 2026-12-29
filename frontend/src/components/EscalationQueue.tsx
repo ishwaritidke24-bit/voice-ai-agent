@@ -7,63 +7,64 @@ interface Props {
 
 export function EscalationQueue({ escalations }: Props) {
   return (
-    <div className="bg-white border border-[#E5E2DC] rounded-md overflow-hidden">
-      <div className="px-5 py-4 border-b border-[#E5E2DC] bg-[#FAF9F6] flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-[#1B2330]">
-            Human Escalation Queue
-          </h2>
-          <p className="text-sm text-[#5A6577] mt-0.5">
-            Ambiguous availability, urgent safety hazards, full slots, and unknown repair cost queries awaiting dispatcher review.
-          </p>
-        </div>
-        <span className="font-mono text-sm text-[#5A6577]">
-          {escalations.length} open
-        </span>
+    <div className="space-y-8">
+      <div className="border-b border-[#DCD4C6] pb-6">
+        <h1 className="text-3xl font-normal tracking-tight text-[#252B27]">
+          Needs Attention
+        </h1>
+        <p className="text-base text-[#58605B] mt-2 max-w-3xl">
+          Cases where the system did not auto-confirm an appointment—such as safety hazards, unclear time preferences, full slots, or unknown repair costs—so a human dispatcher can step in.
+        </p>
       </div>
 
       {escalations.length === 0 ? (
-        <div className="p-10 text-center text-sm text-[#5A6577]">
-          No cases currently require human escalation.
+        <div className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm p-12 text-center text-base text-[#58605B]">
+          No cases currently need human attention.
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-[#E5E2DC] bg-[#FAF9F6] text-xs uppercase tracking-wider text-[#5A6577]">
-                <th className="py-3 px-4 font-semibold">Visit</th>
-                <th className="py-3 px-4 font-semibold">Customer</th>
-                <th className="py-3 px-4 font-semibold">Urgency</th>
-                <th className="py-3 px-4 font-semibold">Reason for Escalation</th>
-                <th className="py-3 px-4 font-semibold">Original Response</th>
-                <th className="py-3 px-4 font-semibold">Stage</th>
-                <th className="py-3 px-4 font-semibold">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#ECEAE4]">
-              {escalations.map((e) => (
-                <tr key={e.visit_id} className="hover:bg-[#FAF9F6]">
-                  <td className="py-3.5 px-4 font-mono text-[#5A6577]">#{e.visit_id}</td>
-                  <td className="py-3.5 px-4 font-medium text-[#1B2330]">
+        <div className="space-y-4">
+          {escalations.map((e) => (
+            <article
+              key={e.visit_id}
+              className={`bg-[#FBF9F4] border rounded-sm p-6 border-l-4 ${
+                e.urgency === 'URGENT'
+                  ? 'border-[#E7B5A5] border-l-[#C65D3A]'
+                  : 'border-[#DCD4C6] border-l-[#D5A441]'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div className="flex items-center gap-3">
+                  <h2 className="text-xl font-normal text-[#252B27]">
                     {e.customer_name}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <StatusBadge status={e.urgency} />
-                  </td>
-                  <td className="py-3.5 px-4 text-[#1B2330] max-w-sm">{e.reason}</td>
-                  <td className="py-3.5 px-4 text-[#5A6577] max-w-xs">
-                    {e.original_response}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-xs text-[#5A6577]">
-                    {e.workflow_stage}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <StatusBadge status={e.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </h2>
+                  <span className="text-sm font-mono text-[#58605B]">
+                    Visit #{e.visit_id}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusBadge status={e.urgency} />
+                  <StatusBadge status={e.status} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-base">
+                <div>
+                  <div className="text-sm font-semibold text-[#58605B]">
+                    Why Human Help Is Required
+                  </div>
+                  <p className="text-[#252B27] mt-1">{e.reason}</p>
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-[#58605B]">
+                    What the Customer Said
+                  </div>
+                  <p className="text-[#4E5651] mt-1">
+                    {e.original_response || 'No spoken message recorded'}
+                  </p>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       )}
     </div>

@@ -86,69 +86,73 @@ export function CallSimulator({
     });
   };
 
+  const result = latestRun?.result;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
+      <div className="border-b border-[#DCD4C6] pb-6">
+        <h1 className="text-3xl font-normal tracking-tight text-[#252B27]">
+          Process a Customer Request
+        </h1>
+        <p className="text-base text-[#58605B] mt-2 max-w-3xl">
+          Simulate how a customer responds to tomorrow&apos;s confirmation call and see what information is extracted and what appointment decision is made. No real phone calls are placed.
+        </p>
+      </div>
+
       <WorkflowProgress active={submitting} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-5 bg-white border border-[#E5E2DC] rounded-md p-5 space-y-5"
+          className="lg:col-span-5 bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm p-6 space-y-5"
         >
-          <div className="border-b border-[#ECEAE4] pb-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-[#1B2330]">
-                Demo Call Simulator
-              </h2>
-              <span className="text-xs font-mono px-2.5 py-0.5 bg-amber-50 text-amber-900 border border-amber-200 rounded">
-                SIMULATED CALL
-              </span>
-            </div>
-            <p className="text-sm text-[#5A6577] mt-1">
-              Test how the system handles customer responses. No real phone calls are placed.
-            </p>
+          <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-3">
+            <h2 className="text-xl font-normal text-[#252B27]">Call Setup</h2>
+            <span className="text-xs font-medium px-2.5 py-0.5 bg-[#FBF5E6] text-[#805B10] border border-[#E8D29B] rounded-sm">
+              Simulation Only
+            </span>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#1B2330] mb-1.5">
-              1. Select Customer Visit
+            <label className="block text-sm font-semibold text-[#252B27] mb-1.5">
+              1. Choose a Customer Visit
             </label>
             <select
               value={selectedVisit?.visit_id ?? ''}
               onChange={(e) => onSelectVisitId(Number(e.target.value))}
-              className="w-full border border-[#D4CFC7] rounded px-3 py-2.5 text-sm bg-white text-[#1B2330]"
+              className="w-full border border-[#C9C0AC] rounded-sm px-3 py-2.5 text-base bg-white text-[#252B27]"
             >
               {visits.map((v) => (
                 <option key={v.visit_id} value={v.visit_id}>
-                  #{v.visit_id} · {v.customer_name} ({v.appliance_type}, {v.service_window}) [{v.status}]
+                  {v.customer_name} — {v.appliance_type} ({v.service_window})
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[#1B2330] mb-1.5">
+            <label className="block text-sm font-semibold text-[#252B27] mb-1.5">
               2. Did the Customer Answer?
             </label>
-            <div className="flex gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setCallAnswered(true)}
-                className={`flex-1 py-2 text-sm font-medium border rounded cursor-pointer ${
+                className={`py-2.5 text-sm font-medium border rounded-sm cursor-pointer ${
                   callAnswered
-                    ? 'bg-[#1B2330] text-white border-[#1B2330]'
-                    : 'bg-white text-[#1B2330] border-[#D4CFC7]'
+                    ? 'bg-[#24483F] text-white border-[#24483F]'
+                    : 'bg-white text-[#252B27] border-[#C9C0AC]'
                 }`}
               >
-                Answered
+                Yes, Answered
               </button>
               <button
                 type="button"
                 onClick={() => setCallAnswered(false)}
-                className={`flex-1 py-2 text-sm font-medium border rounded cursor-pointer ${
+                className={`py-2.5 text-sm font-medium border rounded-sm cursor-pointer ${
                   !callAnswered
-                    ? 'bg-amber-700 text-white border-amber-700'
-                    : 'bg-white text-[#1B2330] border-[#D4CFC7]'
+                    ? 'bg-[#D5A441] text-[#252B27] border-[#D5A441] font-semibold'
+                    : 'bg-white text-[#252B27] border-[#C9C0AC]'
                 }`}
               >
                 No Answer
@@ -159,10 +163,10 @@ export function CallSimulator({
           {callAnswered && (
             <>
               <div>
-                <label className="block text-sm font-semibold text-[#1B2330] mb-1.5">
+                <label className="block text-sm font-semibold text-[#252B27] mb-1.5">
                   3. Keypad Selection
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   {[
                     { key: '1', label: '1 · Confirm' },
                     { key: '2', label: '2 · Cancel' },
@@ -173,10 +177,10 @@ export function CallSimulator({
                       key={opt.key}
                       type="button"
                       onClick={() => setDtmfKey(opt.key)}
-                      className={`py-2 px-3 text-sm font-mono border rounded cursor-pointer ${
+                      className={`py-2 px-3 text-sm font-medium border rounded-sm cursor-pointer ${
                         dtmfKey === opt.key
-                          ? 'bg-[#1B2330] text-white border-[#1B2330]'
-                          : 'bg-[#FAF9F6] text-[#1B2330] border-[#D4CFC7] hover:bg-[#EFECE6]'
+                          ? 'bg-[#24483F] text-white border-[#24483F]'
+                          : 'bg-white text-[#252B27] border-[#C9C0AC] hover:bg-[#EFE9DC]'
                       }`}
                     >
                       {opt.label}
@@ -186,17 +190,17 @@ export function CallSimulator({
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-[#1B2330] mb-1.5">
-                  4. Customer Message (English, Hindi, or Hinglish)
+                <label className="block text-sm font-semibold text-[#252B27] mb-1.5">
+                  4. What Did the Customer Say?
                 </label>
                 <textarea
                   rows={3}
                   value={utterance}
                   onChange={(e) => setUtterance(e.target.value)}
-                  placeholder="e.g., AC mein cooling problem hai, near Metro Gate 2, 2 to 4 pm."
-                  className="w-full border border-[#D4CFC7] rounded p-3 text-sm text-[#1B2330] bg-white"
+                  placeholder="Type in English, Hindi, or Hinglish (e.g. AC mein cooling problem hai, near Metro Gate 2, 2 to 4 pm)"
+                  className="w-full border border-[#C9C0AC] rounded-sm p-3 text-base text-[#252B27] bg-white"
                 />
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <div className="mt-2.5 flex flex-wrap gap-2">
                   {SAMPLE_UTTERANCES.map((s) => (
                     <button
                       key={s.label}
@@ -205,7 +209,7 @@ export function CallSimulator({
                         setDtmfKey(s.dtmf);
                         setUtterance(s.text);
                       }}
-                      className="px-2.5 py-1 text-xs border border-[#D4CFC7] rounded bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#444E5E] cursor-pointer"
+                      className="px-2.5 py-1 text-xs font-medium border border-[#D4CCB9] rounded-sm bg-[#F5F1E8] hover:bg-[#EFE9DC] text-[#252B27] cursor-pointer"
                     >
                       {s.label}
                     </button>
@@ -218,80 +222,126 @@ export function CallSimulator({
           <button
             type="submit"
             disabled={submitting || !selectedVisit}
-            className="w-full py-2.5 px-4 text-sm font-semibold rounded bg-[#B45309] hover:bg-[#92400E] text-white disabled:opacity-50 cursor-pointer"
+            className="w-full py-3 px-4 text-base font-semibold rounded-sm bg-[#C65D3A] hover:bg-[#AE4E2E] text-white disabled:opacity-50 cursor-pointer transition-colors"
           >
-            {submitting ? 'Running Workflow...' : 'Run Simulated Call'}
+            {submitting ? 'Processing Request...' : 'Run Simulated Call'}
           </button>
         </form>
 
-        <div className="lg:col-span-7 bg-white border border-[#E5E2DC] rounded-md p-5 flex flex-col">
-          <div className="border-b border-[#ECEAE4] pb-3 flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-semibold text-[#1B2330]">
-                Call Transcript &amp; Outcome
-              </h3>
-              <p className="text-sm text-[#5A6577] mt-0.5">
-                Conversation record and final scheduling decision.
-              </p>
-            </div>
-            {latestRun && <StatusBadge status={latestRun.result.booking_status} />}
-          </div>
-
-          {latestRun ? (
-            <div className="mt-4 space-y-4 flex-1">
-              <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                {(latestRun.result.calling_result?.transcript ?? []).map((t, idx) => (
-                  <div
-                    key={idx}
-                    className={`p-3 rounded border text-sm ${
-                      t.speaker === 'agent'
-                        ? 'bg-[#FAF9F6] border-[#E5E2DC]'
-                        : t.speaker === 'customer'
-                          ? 'bg-emerald-50/40 border-emerald-200'
-                          : 'bg-amber-50 border-amber-200'
-                    }`}
-                  >
-                    <div className="font-mono font-semibold uppercase text-xs text-[#5A6577] mb-1">
-                      {t.speaker}
-                      {t.dtmf_key ? ` · Key ${t.dtmf_key}` : ''}
+        <div className="lg:col-span-7 space-y-5">
+          {latestRun && result ? (
+            <>
+              <section className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm p-6 space-y-3">
+                <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-3">
+                  <h3 className="text-xl font-normal text-[#252B27]">
+                    1. Customer Response
+                  </h3>
+                  <StatusBadge status={result.call_outcome} />
+                </div>
+                <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+                  {(result.calling_result?.transcript ?? []).map((t, idx) => (
+                    <div
+                      key={idx}
+                      className={`p-3 rounded-sm border text-sm ${
+                        t.speaker === 'agent'
+                          ? 'bg-[#F5F1E8] border-[#DCD4C6]'
+                          : t.speaker === 'customer'
+                            ? 'bg-[#EBF2EF] border-[#B8CFC6]'
+                            : 'bg-[#FBF5E6] border-[#E8D29B]'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold uppercase tracking-wide text-[#58605B] mb-0.5">
+                        {t.speaker === 'agent'
+                          ? 'Automated Greeting'
+                          : t.speaker === 'customer'
+                            ? 'Customer'
+                            : 'System Note'}
+                        {t.dtmf_key ? ` · Pressed ${t.dtmf_key}` : ''}
+                      </div>
+                      <div className="text-base text-[#252B27]">{t.text}</div>
                     </div>
-                    <div className="text-[#1B2330]">{t.text}</div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </section>
 
-              <div className="border-t border-[#ECEAE4] pt-4 text-sm space-y-2">
-                <div>
-                  <span className="font-semibold text-[#1B2330]">Steps Executed:</span>{' '}
-                  <span className="font-mono text-[#5A6577]">
-                    {latestRun.result.agent_steps.join(' -> ')}
-                  </span>
+              <section className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm p-6 space-y-3">
+                <h3 className="text-xl font-normal text-[#252B27] border-b border-[#E6DFD3] pb-3">
+                  2. Extracted Information
+                </h3>
+                {result.detail_result ? (
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-base">
+                    <div>
+                      <dt className="text-sm text-[#58605B]">Reported Repair Issue</dt>
+                      <dd className="font-medium text-[#252B27] mt-0.5">
+                        {result.detail_result.appliance_problem || (
+                          <span className="italic text-[#58605B] font-normal">Not provided</span>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm text-[#58605B]">Landmark</dt>
+                      <dd className="font-medium text-[#252B27] mt-0.5">
+                        {result.detail_result.address_landmark || (
+                          <span className="italic text-[#58605B] font-normal">Not provided</span>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm text-[#58605B]">Preferred Appointment Time</dt>
+                      <dd className="font-medium font-mono text-sm text-[#252B27] mt-0.5">
+                        {result.detail_result.preferred_time_slot || (
+                          <span className="italic font-sans text-base text-[#805B10] font-normal">
+                            Not confirmed / ambiguous
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm text-[#58605B]">Language</dt>
+                      <dd className="font-medium text-[#252B27] mt-0.5 uppercase">
+                        {result.detail_result.language_detected}
+                      </dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <p className="text-base text-[#58605B]">
+                    No detail extraction was needed for this response.
+                  </p>
+                )}
+              </section>
+
+              <section className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm p-6 space-y-3">
+                <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-3">
+                  <h3 className="text-xl font-normal text-[#252B27]">
+                    3. Final Appointment Decision
+                  </h3>
+                  <StatusBadge status={result.booking_status} />
                 </div>
-                {latestRun.result.assigned_technician_id && (
-                  <div className="text-emerald-800 font-medium">
-                    Technician Assigned: Tech-{latestRun.result.assigned_technician_id} (
-                    {latestRun.result.assigned_slot})
-                  </div>
-                )}
-                {latestRun.result.waitlist_promoted_visit_id && (
-                  <div className="text-emerald-800 font-medium">
-                    Waiting Customer Promoted: New Visit #{latestRun.result.waitlist_promoted_visit_id}
-                  </div>
-                )}
-                {latestRun.result.escalation_required && (
-                  <div className="text-red-800 font-medium">
-                    Human Review Needed: {latestRun.result.escalation_reason}
-                  </div>
-                )}
-                <div className="text-[#1B2330]">
-                  <span className="font-semibold">Decision Summary:</span>{' '}
-                  {latestRun.result.decision_reason}
+                <div className="space-y-2 text-base">
+                  {result.assigned_technician_id && (
+                    <div className="text-[#24483F] font-semibold">
+                      Assigned to Technician {result.assigned_technician_id} ({result.assigned_slot})
+                    </div>
+                  )}
+                  {result.waitlist_promoted_visit_id && (
+                    <div className="text-[#24483F] font-semibold">
+                      Waiting customer promoted into freed slot (Visit #{result.waitlist_promoted_visit_id})
+                    </div>
+                  )}
+                  {result.escalation_required && (
+                    <div className="p-3 bg-[#FBF0EC] border border-[#E7B5A5] rounded-sm text-[#A44425]">
+                      <strong>Needs Human Attention:</strong> {result.escalation_reason}
+                    </div>
+                  )}
+                  <p className="text-[#252B27]">
+                    <span className="font-semibold">Reason:</span> {result.decision_reason}
+                  </p>
                 </div>
-              </div>
-            </div>
+              </section>
+            </>
           ) : (
-            <div className="flex-1 flex items-center justify-center py-12 text-sm text-[#5A6577]">
-              Select a visit and click &ldquo;Run Simulated Call&rdquo; to see the conversation and outcome.
+            <div className="bg-[#FBF9F4] border border-[#DCD4C6] rounded-sm p-12 text-center text-base text-[#58605B]">
+              Choose a customer visit on the left and click &ldquo;Run Simulated Call&rdquo; to see the customer response, extracted details, and final appointment decision.
             </div>
           )}
         </div>
