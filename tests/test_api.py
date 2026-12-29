@@ -104,3 +104,48 @@ def test_overview_refresh_reflects_latest_state() -> None:
     )
     assert tech1_11["occupied"] is True
     assert tech1_11["visit"]["is_from_waitlist"] is True
+
+
+def test_mock_dataset_exact_counts_tomorrow_date_and_no_double_booking() -> None:
+    """Offline mock state has 10 visits for tomorrow, 3 technicians, 4 waitlist, and no double-bookings."""
+    from data.mock_seed import get_tomorrow_date
+
+    expected_date = str(get_tomorrow_date())
+
+    # Simulate backend restart by creating two fresh service instances
+    for _ in range(2):
+        client = TestClient(create_app(DispatchStateService(use_live_db=False)))
+        health = client.get("/api/health").json()
+        assert health["mode"] == "offline_simulation"
+        assert health["live_db_connected"] is False
+
+        overview = client.get("/api/overview").json()
+        assert overview["mode"] == "offline_simulation"
+        assert overview["scheduled_date"] == expected_date
+        assert overview["summary"]["total_visits"] == 10
+        assert overview["summary"]["available_technicians"] == 3
+        assert overview["summary"]["waiting_list_count"] == 4
+        assert len(overview["visits"]) == 10
+        assert len(overview["technicians"]) == 3
+        assert len(overview["waiting_list"]) == 4
+
+        # Every visit has tomorrow's date and no technician double-booking exists
+        seen_assignments: set[tuple[int, str, str]] = set()
+        for visit in overview["visits"]:
+            assert visit["scheduled_date"] == expected_date
+            assignment = (
+                visit["assigned_technician_id"],
+                visit["scheduled_date"],
+                visit["service_window"],
+            )
+            assert assignment not in seen_assignments
+            seen_assignments.add(assignment)
+
+        # Technician schedule slots match the exact same 10 visits
+        slot_visit_ids = [
+            slot["visit"]["visit_id"]
+            for tech in overview["technicians"]
+            for slot in tech["slots"]
+            if slot["occupied"] and slot["visit"] is not None
+        ]
+        assert sorted(slot_visit_ids) == sorted(v["visit_id"] for v in overview["visits"])
