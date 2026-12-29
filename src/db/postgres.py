@@ -448,6 +448,101 @@ def fetch_visits_overview(
         return [dict(r) for r in rows]
 
 
+def fetch_dashboard_snapshot(
+    scheduled_date: Optional[date | str] = None,
+    postgres_uri: Optional[str] = None,
+) -> dict:
+    """Fetch visits, technician lanes, and waiting list over a single PostgreSQL connection."""
+    standard_slots = ("09:00-11:00", "11:00-13:00", "14:00-16:00", "16:00-18:00")
+    with get_postgres_connection(postgres_uri) as conn:
+        where_clause = "WHERE v.scheduled_date = %s" if scheduled_date is not None else ""
+        params = (scheduled_date,) if scheduled_date is not None else ()
+        visit_rows = conn.execute(
+            f"""
+            SELECT
+                v.visit_id,
+                v.customer_id,
+                c.name AS customer_name,
+                c.phone AS customer_phone,
+                v.appliance_type,
+                COALESCE(v.issue_description, '') AS issue_description,
+                COALESCE(c.landmark, '') AS landmark,
+                COALESCE(fs.time_slot, v.requested_slot) AS service_window,
+                v.scheduled_date::text AS scheduled_date,
+                fs.technician_id AS assigned_technician_id,
+                COALESCE(t.name, 'Unassigned') AS assigned_technician_name,
+                v.status,
+                v.is_from_waitlist,
+                c.do_not_call
+            FROM visits v
+            JOIN customers c ON c.customer_id = v.customer_id
+            LEFT JOIN final_schedule fs ON fs.visit_id = v.visit_id
+            LEFT JOIN technicians t ON t.technician_id = fs.technician_id
+            {where_clause}
+            ORDER BY v.visit_id ASC
+            """,
+            params,
+        ).fetchall()
+        visits = [dict(r) for r in visit_rows]
+
+        techs = conn.execute(
+            "SELECT technician_id, name, specialty FROM technicians WHERE is_active = TRUE ORDER BY technician_id ASC"
+        ).fetchall()
+
+        wl_rows = conn.execute(
+            """
+            SELECT
+                w.waitlist_id,
+                w.customer_id,
+                c.name AS customer_name,
+                COALESCE(c.landmark, '') AS landmark,
+                w.preferred_slot,
+                w.priority,
+                COALESCE(w.issue_description, '') AS issue_description,
+                w.status
+            FROM waiting_list w
+            JOIN customers c ON c.customer_id = w.customer_id
+            ORDER BY w.priority ASC, w.created_at ASC
+            """
+        ).fetchall()
+        waiting_list = [dict(r) for r in wl_rows]
+
+    lanes: list[dict] = []
+    for t in techs:
+        tech_id = int(t["technician_id"])
+        slots: list[dict] = []
+        for slot in standard_slots:
+            assigned = next(
+                (
+                    v
+                    for v in visits
+                    if v["assigned_technician_id"] == tech_id and v["service_window"] == slot
+                ),
+                None,
+            )
+            slots.append(
+                {
+                    "time_slot": slot,
+                    "occupied": assigned is not None,
+                    "visit": assigned,
+                }
+            )
+        lanes.append(
+            {
+                "technician_id": tech_id,
+                "name": t["name"],
+                "specialty": t["specialty"],
+                "slots": slots,
+            }
+        )
+
+    return {
+        "visits": visits,
+        "technicians": lanes,
+        "waiting_list": waiting_list,
+    }
+
+
 def fetch_technician_lanes(
     scheduled_date: date | str,
     postgres_uri: Optional[str] = None,
@@ -511,3 +606,98 @@ def fetch_waiting_list(postgres_uri: Optional[str] = None) -> list[dict]:
             """
         ).fetchall()
         return [dict(r) for r in rows]
+
+
+def fetch_dashboard_snapshot(
+    scheduled_date: Optional[date | str] = None,
+    postgres_uri: Optional[str] = None,
+) -> dict:
+    """Fetch visits, technician lanes, and waiting list over a single PostgreSQL connection."""
+    standard_slots = ("09:00-11:00", "11:00-13:00", "14:00-16:00", "16:00-18:00")
+    with get_postgres_connection(postgres_uri) as conn:
+        where_clause = "WHERE v.scheduled_date = %s" if scheduled_date is not None else ""
+        params = (scheduled_date,) if scheduled_date is not None else ()
+        visit_rows = conn.execute(
+            f"""
+            SELECT
+                v.visit_id,
+                v.customer_id,
+                c.name AS customer_name,
+                c.phone AS customer_phone,
+                v.appliance_type,
+                COALESCE(v.issue_description, '') AS issue_description,
+                COALESCE(c.landmark, '') AS landmark,
+                COALESCE(fs.time_slot, v.requested_slot) AS service_window,
+                v.scheduled_date::text AS scheduled_date,
+                fs.technician_id AS assigned_technician_id,
+                COALESCE(t.name, 'Unassigned') AS assigned_technician_name,
+                v.status,
+                v.is_from_waitlist,
+                c.do_not_call
+            FROM visits v
+            JOIN customers c ON c.customer_id = v.customer_id
+            LEFT JOIN final_schedule fs ON fs.visit_id = v.visit_id
+            LEFT JOIN technicians t ON t.technician_id = fs.technician_id
+            {where_clause}
+            ORDER BY v.visit_id ASC
+            """,
+            params,
+        ).fetchall()
+        visits = [dict(r) for r in visit_rows]
+
+        techs = conn.execute(
+            "SELECT technician_id, name, specialty FROM technicians WHERE is_active = TRUE ORDER BY technician_id ASC"
+        ).fetchall()
+
+        wl_rows = conn.execute(
+            """
+            SELECT
+                w.waitlist_id,
+                w.customer_id,
+                c.name AS customer_name,
+                COALESCE(c.landmark, '') AS landmark,
+                w.preferred_slot,
+                w.priority,
+                COALESCE(w.issue_description, '') AS issue_description,
+                w.status
+            FROM waiting_list w
+            JOIN customers c ON c.customer_id = w.customer_id
+            ORDER BY w.priority ASC, w.created_at ASC
+            """
+        ).fetchall()
+        waiting_list = [dict(r) for r in wl_rows]
+
+    lanes: list[dict] = []
+    for t in techs:
+        tech_id = int(t["technician_id"])
+        slots: list[dict] = []
+        for slot in standard_slots:
+            assigned = next(
+                (
+                    v
+                    for v in visits
+                    if v["assigned_technician_id"] == tech_id and v["service_window"] == slot
+                ),
+                None,
+            )
+            slots.append(
+                {
+                    "time_slot": slot,
+                    "occupied": assigned is not None,
+                    "visit": assigned,
+                }
+            )
+        lanes.append(
+            {
+                "technician_id": tech_id,
+                "name": t["name"],
+                "specialty": t["specialty"],
+                "slots": slots,
+            }
+        )
+
+    return {
+        "visits": visits,
+        "technicians": lanes,
+        "waiting_list": waiting_list,
+    }

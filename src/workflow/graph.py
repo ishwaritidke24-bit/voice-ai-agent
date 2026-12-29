@@ -253,6 +253,7 @@ def run_workflow(
     customer_utterances: Optional[list[str]] = None,
     compiled_graph: Any = None,
     disable_tracing: bool = False,
+    flush_tracing: bool = False,
 ) -> WorkflowResult:
     """Execute the end-to-end LangGraph workflow for a single visit."""
     tracing_enabled = configure_langsmith(disable_tracing=disable_tracing)
@@ -307,7 +308,8 @@ def run_workflow(
             client=ls_client,
         ):
             final_state = graph.invoke(initial_state, config=invoke_config)
-        ls_client.flush()
+        if flush_tracing:
+            ls_client.flush()
     else:
         with langsmith.tracing_context(enabled=False):
             final_state = graph.invoke(initial_state, config=invoke_config)

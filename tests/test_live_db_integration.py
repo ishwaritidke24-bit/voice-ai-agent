@@ -27,6 +27,7 @@ def test_live_mode_health_reports_actual_db_failure_without_fallback(
     monkeypatch.setattr(pg_db, "check_postgres_connection", fail_pg)
     monkeypatch.setattr(mongo_db, "check_mongo_connection", fail_mongo)
     monkeypatch.setattr(pg_db, "fetch_visits_overview", fail_pg)
+    monkeypatch.setattr(pg_db, "fetch_dashboard_snapshot", fail_pg)
 
     service = DispatchStateService(use_live_db=True)
     assert service.store is None  # Never falls back to DemoStateStore
@@ -150,6 +151,17 @@ def test_live_mode_persistence_and_dashboard_reads_with_test_doubles(
         ],
     )
     monkeypatch.setattr(pg_db, "fetch_waiting_list", lambda: list(waitlist_state))
+    monkeypatch.setattr(
+        pg_db,
+        "fetch_dashboard_snapshot",
+        lambda *a, **k: {
+            "visits": list(visits_state),
+            "technicians": [
+                {"technician_id": 1, "name": "Rajesh Kumar", "specialty": "AC", "slots": []}
+            ],
+            "waiting_list": list(waitlist_state),
+        },
+    )
     monkeypatch.setattr(
         mongo_db,
         "save_call_transcript",

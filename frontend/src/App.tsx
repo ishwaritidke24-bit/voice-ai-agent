@@ -24,9 +24,9 @@ type TabKey =
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'overview', label: "Today's Dispatch" },
   { key: 'dispatch', label: 'Technician Allocation' },
-  { key: 'workflow', label: 'Workflow Monitor' },
   { key: 'simulator', label: 'Call Simulator' },
   { key: 'escalations', label: 'Human Escalations' },
+  { key: 'workflow', label: 'Workflow Monitor' },
   { key: 'activity', label: 'Dispatch Activity' },
 ];
 
@@ -49,7 +49,7 @@ export function App() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Failed to connect to FastAPI backend on /api/overview.'
+          : 'Failed to connect to the FastAPI backend on /api/overview.'
       );
     } finally {
       setLoading(false);
@@ -101,36 +101,53 @@ export function App() {
     }
   };
 
+  const isLiveMode = data?.mode === 'live_database';
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#1B2330]">
-      <header className="bg-white border-b border-[#E5E2DC] px-4 lg:px-6 py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <header className="bg-white border-b border-[#E5E2DC] px-4 lg:px-8 py-4">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-base font-semibold tracking-tight text-[#1B2330]">
-                Shramii Field Dispatch Control
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-xl font-semibold tracking-tight text-[#1B2330]">
+                Shramii Appliance Repair Dispatch
               </h1>
-              <span className="text-[11px] font-mono px-2 py-0.5 bg-amber-50 text-amber-900 border border-amber-200 rounded">
-                {data?.mode_label ?? 'Offline Deterministic Simulation'}
+              <span
+                className={`text-xs font-mono px-2.5 py-0.5 border rounded ${
+                  isLiveMode
+                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                    : 'bg-amber-50 text-amber-900 border-amber-200'
+                }`}
+              >
+                {data?.mode_label ?? 'Connecting...'}
               </span>
             </div>
-            <p className="text-xs text-[#5A6577]">
-              Home Appliance Repair Operations · Confirmation, Extraction &amp; Technician Allocation
+            <p className="text-sm text-[#5A6577] mt-1">
+              Daily confirmation queue, technician schedule, and human escalations
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={handleReset}
-              className="px-3 py-1.5 text-xs font-medium border border-[#D4CFC7] rounded bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#1B2330] cursor-pointer"
+              onClick={() => void loadOverview()}
+              className="px-3.5 py-2 text-sm font-medium border border-[#D4CFC7] rounded bg-white hover:bg-[#F2EFE9] text-[#1B2330] cursor-pointer"
             >
-              Reset Seed Data
+              Refresh
             </button>
+            {!isLiveMode && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="px-3.5 py-2 text-sm font-medium border border-[#D4CFC7] rounded bg-[#FAF9F6] hover:bg-[#EFECE6] text-[#1B2330] cursor-pointer"
+              >
+                Reset Demo Data
+              </button>
+            )}
           </div>
         </div>
 
-        <nav className="max-w-7xl mx-auto mt-3 flex flex-wrap gap-1.5">
+        <nav className="max-w-7xl mx-auto mt-4 flex flex-wrap gap-2">
           {TABS.map((t) => {
             const active = tab === t.key;
             const badge =
@@ -142,7 +159,7 @@ export function App() {
                 key={t.key}
                 type="button"
                 onClick={() => setTab(t.key)}
-                className={`px-3 py-1.5 text-xs font-medium rounded border cursor-pointer ${
+                className={`px-3.5 py-2 text-sm font-medium rounded border cursor-pointer ${
                   active
                     ? 'bg-[#1B2330] text-white border-[#1B2330]'
                     : 'bg-white text-[#444E5E] border-[#E5E2DC] hover:bg-[#FAF9F6]'
@@ -150,7 +167,7 @@ export function App() {
               >
                 {t.label}
                 {badge !== null && (
-                  <span className="ml-1.5 px-1.5 py-0.2 bg-red-600 text-white rounded text-[10px] font-mono">
+                  <span className="ml-2 px-1.5 py-0.5 bg-red-600 text-white rounded text-xs font-mono">
                     {badge}
                   </span>
                 )}
@@ -160,23 +177,37 @@ export function App() {
         </nav>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-6 py-5">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6">
         {error && (
-          <div className="mb-4 p-3 border border-red-300 bg-red-50 text-red-900 text-xs rounded flex items-center justify-between">
+          <div className="mb-5 p-4 border border-red-300 bg-red-50 text-red-900 text-sm rounded flex flex-wrap items-center justify-between gap-3">
             <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              className="underline font-medium cursor-pointer"
-            >
-              Dismiss
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void loadOverview()}
+                className="px-3 py-1 bg-white border border-red-300 rounded font-medium cursor-pointer"
+              >
+                Retry
+              </button>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="underline font-medium cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
 
         {loading && !data ? (
-          <div className="bg-white border border-[#E5E2DC] rounded-md p-8 text-center text-xs text-[#5A6577]">
-            Loading dispatch state from FastAPI backend...
+          <div className="bg-white border border-[#E5E2DC] rounded-md p-10 text-center space-y-2">
+            <div className="text-base font-medium text-[#1B2330]">
+              Loading tomorrow&apos;s dispatch schedule...
+            </div>
+            <div className="text-sm text-[#5A6577]">
+              Fetching customer visits, technician lanes, and waiting list.
+            </div>
           </div>
         ) : data ? (
           <>

@@ -11,23 +11,39 @@ from pymongo.errors import PyMongoError
 from src.config import get_settings
 from src.db.postgres import DatabaseConnectionError
 
+_CLIENT_CACHE: dict[str, MongoClient] = {}
+
 
 def get_mongo_client(mongodb_uri: Optional[str] = None) -> MongoClient:
-    """Create a MongoClient with a short selection timeout for fast diagnostics."""
+    """Return a pooled MongoClient with a short selection timeout."""
     uri = mongodb_uri or get_settings().mongodb_uri
     if not uri:
         raise DatabaseConnectionError("MONGODB_URI is empty. Configure it in .env.")
-    return MongoClient(uri, serverSelectionTimeoutMS=3000)
+    if uri not in _CLIENT_CACHE:
+        _CLIENT_CACHE[uri] = MongoClient(uri, serverSelectionTimeoutMS=3000)
+    return _CLIENT_CACHE[uri]
 
 
 def get_mongo_db(
     mongodb_uri: Optional[str] = None, db_name: Optional[str] = None
 ) -> Database:
-    """Return the configured MongoDB database after verifying connectivity."""
+    """Return the configured MongoDB database using the pooled client."""
     settings = get_settings()
-    client = get_mongo_client(mongodb_uri or settings.mongodb_uri)
+    uri = mongodb_uri or settings.mongodb_uri
+    client = get_mongo_client(uri)
+    return client[db_name or settings.mongodb_db_name]
+
+
+def check_mongo_connection(
+    mongodb_uri: Optional[str] = None, db_name: Optional[str] = None
+) -> dict:
+    """Verify MongoDB connectivity via ping and return server diagnostics."""
+    settings = get_settings()
+    uri = mongodb_uri or settings.mongodb_uri
+    client = MongoClient(uri, serverSelectionTimeoutMS=3000) if uri else get_mongo_client(uri)
     try:
         client.admin.command("ping")
+        info = client.server_info()
     except PyMongoError as exc:
         client.close()
         raise DatabaseConnectionError(
@@ -35,16 +51,7 @@ def get_mongo_db(
             "or MongoDB Atlas) and MONGODB_URI in .env is valid. "
             f"Underlying error: {exc}"
         ) from exc
-    return client[db_name or settings.mongodb_db_name]
-
-
-def check_mongo_connection(
-    mongodb_uri: Optional[str] = None, db_name: Optional[str] = None
-) -> dict:
-    """Verify MongoDB connectivity and return server diagnostics."""
-    db = get_mongo_db(mongodb_uri, db_name)
-    info = db.client.server_info()
-    return {"status": "ok", "version": info.get("version", "unknown"), "db": db.name}
+    return {"status": "ok", "version": info.get("version", "unknown"), "db": db_name or settings.mongodb_db_name}
 
 
 def save_call_transcript(

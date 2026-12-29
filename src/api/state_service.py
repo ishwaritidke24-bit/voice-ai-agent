@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -36,21 +37,34 @@ class DispatchStateService:
         settings = get_settings()
         self.use_live_db = settings.use_live_db if use_live_db is None else use_live_db
         self.use_mock_llm = settings.use_mock_llm
-        self.kb = ApplianceKnowledgeBase(use_mock=True if not self.use_live_db else self.use_mock_llm)
+        self._kb: Optional[ApplianceKnowledgeBase] = None
         self.escalations: list[dict[str, Any]] = []
         self.activity_log: list[dict[str, Any]] = []
         self.workflow_runs: list[dict[str, Any]] = []
 
         if self.use_live_db:
-            # Never reset or reseed an existing live database during startup
-            self.graph = build_workflow(
+            # Never reset or reseed an existing live database during startup; lazy-load KB on first workflow call
+            self._live_graph = None
+            self.store: Optional[DemoStateStore] = None
+        else:
+            self.reset()
+
+    @property
+    def kb(self) -> ApplianceKnowledgeBase:
+        if self._kb is None:
+            self._kb = ApplianceKnowledgeBase(
+                use_mock=True if not self.use_live_db else self.use_mock_llm
+            )
+        return self._kb
+
+    def _get_live_graph(self):
+        if self._live_graph is None:
+            self._live_graph = build_workflow(
                 calling_agent=CallingAgent(),
                 detail_agent=DetailAgent(use_mock=self.use_mock_llm, knowledge_base=self.kb),
                 decision_agent=DecisionAgent(),
             )
-            self.store: Optional[DemoStateStore] = None
-        else:
-            self.reset()
+        return self._live_graph
 
     def get_health(self) -> dict[str, Any]:
         """Return actual operating mode, real DB connection statuses, and workflow readiness."""
@@ -279,7 +293,7 @@ class DispatchStateService:
             call_answered=call_answered,
             dtmf_inputs=keys,
             customer_utterances=utterances,
-            compiled_graph=self.graph,
+            compiled_graph=self._get_live_graph() if self.use_live_db else self.graph,
             disable_tracing=not self.use_live_db,
         )
 
@@ -337,11 +351,16 @@ class DispatchStateService:
     def get_overview(self) -> dict[str, Any]:
         """Build the full operational dashboard payload from live DBs or offline store."""
         if self.use_live_db:
-            visits_list = pg_db.fetch_visits_overview()
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                pg_future = pool.submit(pg_db.fetch_dashboard_snapshot)
+                mongo_future = pool.submit(mongo_db.fetch_recent_decision_logs, 50)
+                snapshot = pg_future.result()
+                mongo_logs = mongo_future.result()
+
+            visits_list = snapshot["visits"]
             sched_date = visits_list[0]["scheduled_date"] if visits_list else str(get_tomorrow_date())
-            tech_lanes = pg_db.fetch_technician_lanes(sched_date)
-            waiting_list_view = pg_db.fetch_waiting_list()
-            mongo_logs = mongo_db.fetch_recent_decision_logs(limit=50)
+            tech_lanes = snapshot["technicians"]
+            waiting_list_view = snapshot["waiting_list"]
             activity = [
                 {
                     "timestamp": log.get("timestamp", ""),
