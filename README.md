@@ -40,13 +40,36 @@ The repository includes a B2B field-service dispatch dashboard connected directl
    - **Live Gemini & LangSmith:** Set `USE_MOCK_LLM=false`, `GEMINI_API_KEY`, `LANGSMITH_API_KEY`, and `LANGSMITH_TRACING=true` in `.env`.
 
 ## Database Design & Live Setup
-- **PostgreSQL ([src/db/postgres.py](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/src/db/postgres.py)):** `customers`, `technicians`, `visits`, `waiting_list`, `call_responses`, and `final_schedule` (`UNIQUE (technician_id, scheduled_date, time_slot)`).
-- **MongoDB ([src/db/mongo.py](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/src/db/mongo.py)):** `call_transcripts`, `extracted_details`, and `agent_decision_logs`.
-- Configure `POSTGRES_URI`, `MONGODB_URI`, `GEMINI_API_KEY`, and `LANGSMITH_API_KEY` in `.env`, then run `.\.venv\Scripts\python.exe scripts/init_db.py` to initialize and seed 10 visits, 3 technicians, and 4 waiting-list customers.
+
+The system separates **transactional scheduling state** from **unstructured conversation and audit records** so each database handles the workload it is built for:
+
+### PostgreSQL — Structured, Relational, Transactional Data ([src/db/postgres.py](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/src/db/postgres.py))
+PostgreSQL is the single source of truth for all scheduling and confirmation state because these records have strict relationships (foreign keys), check constraints, and require ACID/serializable transactions:
+- **`customers`:** Customer identity, phone, address, landmark, and persistent `do_not_call` flag.
+- **`technicians`:** Technician roster, specialty, and active availability status.
+- **`visits`:** Scheduled service visits, appliance details, requested slot, and lifecycle status (`PENDING`, `CONFIRMED`, `SCHEDULED`, `CANCELLED`, `ESCALATED`, `NO_ANSWER`, `DO_NOT_CALL`).
+- **`waiting_list`:** Prioritized standby customers (`priority`, `preferred_slot`, `status`) eligible for cancellation backfill.
+- **`call_responses`:** Relational audit log of every call attempt, DTMF key pressed, validity, and outcome.
+- **`final_schedule`:** Confirmed technician assignments linking `visit_id`, `technician_id`, `scheduled_date`, and `time_slot`.
+
+### MongoDB — Flexible, Document-Based Records ([src/db/mongo.py](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/src/db/mongo.py))
+MongoDB stores semi-structured conversation history and AI audit outputs whose shapes vary across languages, prompts, and agent paths:
+- **`call_transcripts`:** Append-only turn-by-turn customer and agent utterances (preserving contradictory statements without overwriting earlier turns).
+- **`extracted_details`:** Raw and validated bilingual (English/Hindi/Hinglish) LLM extraction payloads and missing-field metadata.
+- **`agent_decision_logs`:** Detailed per-step agent reasoning, action taken, escalation triggers, and timestamps for auditing.
+
+### Double-Booking Prevention Mechanism
+1. **Database Unique Constraint:** `final_schedule` enforces `CONSTRAINT uq_tech_date_slot UNIQUE (technician_id, scheduled_date, time_slot)` (plus `visit_id UNIQUE`), making it impossible at the database level to book the same technician twice in the same slot on the same date.
+2. **Serializable Transactions & Row Locking:** `assign_technician_slot()` and `promote_from_waitlist()` run inside `BEGIN ISOLATION LEVEL SERIALIZABLE` transactions using `SELECT ... FOR UPDATE` when checking technician availability.
+3. **Decision Agent Availability Checks & Conflict Safety:** `DecisionAgent` queries actual slot availability before scheduling. If a slot is full, it never overbooks and instead returns available alternative slots for clarification/escalation. If a concurrent `UniqueViolation` or `SerializationFailure` occurs, the transaction rolls back and `DecisionAgent` returns `success=False` with human escalation—never reporting a false booking success.
+
+### Live Database Setup
+- Configure `POSTGRES_URI`, `MONGODB_URI`, `GEMINI_API_KEY`, and `LANGSMITH_API_KEY` in `.env`, then run `.\.venv\Scripts\python.exe scripts/init_db.py` once to initialize and seed 10 visits, 3 technicians, and 4 waiting-list customers.
 
 ## Documentation
 - [Implementation Plan](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/IMPLEMENTATION_PLAN.md)
 - [Assignment Test Results (All 8 Scenarios)](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/docs/assignment_test_results.md)
+- [Verified LangSmith Traces](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/docs/langsmith_traces.md)
 - [Demo Guide](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/docs/demo_guide.md)
 - [One-Page Integration Design](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/docs/integration_design.md)
-- [LangGraph Workflow & LangSmith Setup](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/docs/workflow.md)
+- [LangGraph Workflow, Flow Diagram & LangSmith Setup](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/docs/workflow.md)

@@ -402,3 +402,89 @@ def test_13_repeated_processing_no_duplicate_assignment_or_promotion() -> None:
     assert res1.waitlist_promoted_visit_id == 100
     assert res2.waitlist_promoted_visit_id is None
     assert len([v for v in db.final_schedule.values() if v == (1, "2026-12-28", "11:00-13:00")]) == 1
+
+
+def test_14_two_visits_requesting_same_single_technician_slot_no_double_booking() -> None:
+    """Two visits requesting the same technician slot: first books, second gets alternatives without double-booking."""
+    db = InMemoryScheduleDB()
+    # Restrict to a single technician and clear 14:00-16:00 so Visit 7 and Visit 8 compete for Tech 1
+    db.technicians = [1]
+    db.final_schedule.pop(7, None)
+    db.visits[8] = {"customer_id": 8, "status": "PENDING", "date": "2026-12-28", "slot": "16:00-18:00"}
+
+    agent = _agent(db)
+    first = agent.run(
+        visit_id=7,
+        customer_id=7,
+        scheduled_date="2026-12-28",
+        current_slot="14:00-16:00",
+        call_outcome="RESCHEDULE_REQUESTED",
+        extracted_details={"preferred_time_slot": "14:00-16:00", "missing_fields": [], "ambiguous_slot": False},
+    )
+    second = agent.run(
+        visit_id=8,
+        customer_id=8,
+        scheduled_date="2026-12-28",
+        current_slot="16:00-18:00",
+        call_outcome="RESCHEDULE_REQUESTED",
+        extracted_details={"preferred_time_slot": "14:00-16:00", "missing_fields": [], "ambiguous_slot": False},
+    )
+
+    assert first.booking_status == "SCHEDULED"
+    assert first.assigned_technician_id == 1
+    assert second.booking_status == "ESCALATED"
+    assert second.assigned_technician_id is None
+    assert second.escalation_required is True
+    assert "14:00-16:00" not in second.alternative_slots
+    assert "16:00-18:00" in second.alternative_slots
+    assert len([v for v in db.final_schedule.values() if v == (1, "2026-12-28", "14:00-16:00")]) == 1
+
+
+def test_15_two_concurrent_booking_attempts_same_technician_slot() -> None:
+    """Two concurrent booking attempts for the last slot allow at most one winner and zero double-bookings."""
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+
+    db = InMemoryScheduleDB()
+    db.technicians = [1]
+    db.final_schedule.pop(7, None)
+    db.visits[8] = {"customer_id": 8, "status": "PENDING", "date": "2026-12-28", "slot": "16:00-18:00"}
+
+    lock = threading.Lock()
+    orig_assign = db.assign_slot
+
+    def thread_safe_assign(visit_id: int, scheduled_date: str, time_slot: str) -> Optional[int]:
+        with lock:
+            return orig_assign(visit_id, scheduled_date, time_slot)
+
+    agent = DecisionAgent(
+        assign_slot_fn=thread_safe_assign,
+        release_assignment_fn=db.release_assignment,
+        promote_waitlist_fn=db.promote_waitlist,
+        available_slots_fn=db.available_slots,
+        update_status_fn=db.update_status,
+        mark_dnc_fn=db.mark_dnc,
+        save_decision_log_fn=db.save_log,
+    )
+
+    def book(visit_id: int, customer_id: int) -> DecisionAgentResult:
+        return agent.run(
+            visit_id=visit_id,
+            customer_id=customer_id,
+            scheduled_date="2026-12-28",
+            current_slot="14:00-16:00",
+            call_outcome="RESCHEDULE_REQUESTED",
+            extracted_details={"preferred_time_slot": "14:00-16:00", "missing_fields": [], "ambiguous_slot": False},
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(book, 7, 7)
+        f2 = pool.submit(book, 8, 8)
+        results = [f1.result(), f2.result()]
+
+    scheduled = [r for r in results if r.booking_status == "SCHEDULED"]
+    escalated = [r for r in results if r.booking_status == "ESCALATED"]
+    assert len(scheduled) == 1
+    assert len(escalated) == 1
+    assert escalated[0].assigned_technician_id is None
+    assert len([v for v in db.final_schedule.values() if v == (1, "2026-12-28", "14:00-16:00")]) == 1

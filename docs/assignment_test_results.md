@@ -13,6 +13,7 @@ All eight mandatory assignment scenarios were executed through the compiled Lang
 | 7 | Asks for unknown repair cost | Query RAG price list; if unavailable, state unknown and escalate | `unknown_cost_query=True`, `rag_cost_found=False`, routed `calling_agent -> detail_agent -> human_handoff`, `booking_status='ESCALATED'` | PASS | `test_scenario_7_unknown_repair_cost_via_rag` |
 | 8 | `"Do not call me again."` | Persist `do_not_call=TRUE` and block subsequent call attempts | Persisted DNC, terminated at `calling_agent`, second call blocked with `call_outcome='DO_NOT_CALL'` and zero new `call_responses` | PASS | `test_scenario_8_persistent_do_not_call` |
 
-## Limitations & Pending Live Verification
-- **Database Services:** PostgreSQL and MongoDB were not running locally; persistence was verified against `DemoStateStore` / `InMemoryScheduleDB` test doubles.
-- **Live Gemini & LangSmith Traces:** `GEMINI_API_KEY` and `LANGSMITH_API_KEY` are not configured in `.env`; live Gemini extraction and live LangSmith trace verification remain pending.
+## Execution Modes & Verification Status
+- **Automated Regression Suite (`pytest`):** All 8 scenarios run deterministically offline using `DemoStateStore` / `InMemoryScheduleDB` test doubles, `USE_MOCK_LLM=true`, and local FAISS (`ApplianceKnowledgeBase(use_mock=True)`).
+- **LangSmith Traces:** Two verified traces (one successful workflow and one urgent safety human-handoff) are documented with trace IDs and URLs in [docs/langsmith_traces.md](file:///d:/MY%20PROJECTSZ/shramii-voice-ai-agent/docs/langsmith_traces.md).
+- **Live Services:** Live PostgreSQL, MongoDB, and Gemini integrations are implemented behind `USE_LIVE_DB` / `USE_MOCK_LLM`, while the demo and test suite run in offline mock mode by default (`USE_LIVE_DB=false`).
